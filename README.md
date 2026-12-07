@@ -4,73 +4,124 @@
 
 An AC-first campus EV charging infrastructure planner and deterministic slot allocation prototype built for educational institutions.
 
-> **Prototype Disclosure:** CampusCharge is a browser-local planning and simulation prototype (`localStorage`). It is not connected to live physical chargers, utility meters, or a shared production database.
+- **Chosen Vertical:** **Campus** — Electric Vehicle Infrastructure, Sustainability, and Intelligent Campus Management.
+- **Live Application URL:** **<https://campuscharge.netlify.app>**
+- **GitHub Repository:** <https://github.com/andhaledeep51-boop/CampusCharge> (`main` branch)
+
+> **Prototype & Hardware Disclosure:** CampusCharge is a browser-local planning and simulation prototype using `localStorage` persistence and simulated charging bays (`Bay S1–S3`, `Bay C1`). It is **not** connected to physical EV chargers, utility meters, or a shared production database.
 
 ---
 
-## 1. Problem Statement
+## 1. Real-World Problem Statement
 
-Students, faculty, and staff across Indian college campuses increasingly commute on electric scooters (such as Ather, Ola, TVS iQube, and Bajaj Chetak), electric motorcycles, and electric cars. However, most campuses have zero dedicated charging bays. As a result:
+Students, faculty, and staff across Indian college campuses increasingly commute on electric scooters (such as Ather 450X, Ola S1 Pro, TVS iQube, and Bajaj Chetak), electric motorcycles, and electric cars. However, most institutions have zero dedicated EV charging bays. This creates three operational gaps:
 
-1. **Commuter Range Anxiety:** Two-wheeler riders arriving with low battery risk being stranded without enough range for their return trip.
-2. **Lack of Sizing & Budget Clarity:** Estates and administration teams lack structured demand data to estimate how many AC charging points are needed, what electrical work and feeder capacity are required, and what monthly electricity costs will be.
-3. **Inequitable First-Come Queues:** Without smart scheduling, long-stay vehicles occupy bays while urgent commuters with short campus windows miss out, or simultaneous charging risks tripping campus feeders.
+1. **Commuter Range Anxiety:** Two-wheeler riders arriving with low state of charge risk being stranded without sufficient range for their evening return trip.
+2. **Lack of Sizing & Budget Clarity:** Estates and administration teams lack demand data to determine how many AC charging points to install, what electrical cabling and feeder headroom are needed, and what monthly electricity costs to expect.
+3. **Inequitable First-Come Queues:** Unmanaged first-come plugs allow long-stay vehicles to occupy bays while urgent commuters with short stay windows miss out, or concurrent charging strains campus feeders.
 
 ---
 
-## 2. Features
+## 2. Target Audience and Personas
 
-- **Overview Experience:** Clean product overview introducing the campus challenge, solution workflow, and live campus snapshot with direct CTAs to *Request Charging* and *Explore Infrastructure Planning*.
+- **Student & Staff EV Commuters:** Need a simple, privacy-safe way to request a charging slot, view realistic charging time based on their vehicle's onboard charger limit, see electricity cost in INR, and receive clear alternatives if a window is tight.
+- **Campus Administrators & Estates Managers:** Need visibility into commuter charging demand, vehicle distribution, peak electrical load vs. campus feeder limits, separated installation/electrical/maintenance budgets, and phased expansion triggers.
+- **Campus Sustainability Officers:** Need transparent, assumption-driven estimates of annual electricity consumption, grid emissions, rooftop solar PV offsets, and equivalent-distance petrol comparisons without misleading zero-emission claims.
+
+---
+
+## 3. Proposed Solution & Main Features
+
+CampusCharge connects commuter charging demand with practical AC-first campus infrastructure planning in one unified web application:
+
+- **Overview Experience:** Introduces the campus EV challenge, 3-step operational workflow, live campus metrics, and direct actions to **Request Charging** or **Explore Infrastructure Planning**.
 - **Guided 3-Step Student Charging Portal:**
-  - *Step 1: Select Vehicle* — One-click presets for common Indian EVs (Ather 450X, Ola S1 Pro, TVS iQube, Revolt RV400, Tata Nexon.ev, Tata Tiago.ev) plus expandable *Advanced Settings* for battery capacity, vehicle onboard power acceptance limit (`kW`), and charger compatibility.
-  - *Step 2: Charging Requirements* — Battery %, remaining range, return trip distance, and arrival/departure times with full input validation.
-  - *Step 3: Review & Request Slot* — Live effective charging power (`min(charger, vehicle limit)`), required grid energy (`kWh`), estimated duration, INR cost, urgency score, and slot tracking with cancellation.
-- **Administration Dashboard:** Prioritizes active requests, available simulated charging points (with online/offline toggles), scheduled kW load vs. capacity limit, estimated electricity expenditure, demand by vehicle type, and request management (`Complete` / `Cancel`).
-- **Smart Infrastructure Planner:**
+  - *Step 1: Select Vehicle* — One-click presets for common Indian EVs (Ather 450X, Ola S1 Pro, TVS iQube, Revolt RV400, Tata Nexon.ev, Tata Tiago.ev) plus collapsible *Advanced Settings* for battery capacity, vehicle onboard charge limit (`kW`), and charger compatibility.
+  - *Step 2: Charging Requirements* — Non-personal vehicle tag, current battery %, remaining range, return trip distance, and arrival/departure times with full validation.
+  - *Step 3: Review & Request Slot* — Live effective charging power (`min(charger, vehicle limit)`), required grid energy (`kWh`), estimated duration, INR cost, urgency score, assigned slot view, and request cancellation.
+- **Administration Dashboard:** Displays active charging requests, available simulated charging points (with online/offline toggles), scheduled kW load vs. capacity limits, estimated electricity expenditure, demand by vehicle type, and queue management (`Complete` / `Cancel`).
+- **Smart Infrastructure Planner (Primary Feature):**
   - Calibrated for a small Indian college pilot (`25` scooters, `3` cars, `25%` daily scooter charge @ `1.5 kWh`, car charge once every `12` operating days @ `20 kWh`, `26` operating days/month, `₹8.50/kWh`).
   - Recommends an AC-first pilot of `3 × 3.3 kW` scooter points + `1` optional `7.4 kW` AC car wallbox (no expensive DC fast chargers by default).
-  - Includes **Small**, **Medium**, and **Large Campus** presets, separated expenditure breakdowns (Core Installation, Optional Infrastructure, Electricity Opex, Annual Maintenance), `90%` charging efficiency, `20%` safety headroom, 3-phase expansion roadmap, sensitivity scenarios, and progressive disclosure for advanced inputs and formulas.
+  - Includes **Small**, **Medium**, and **Large Campus** presets, separated costs (Core Installation, Optional Infrastructure, Monthly Electricity, Annual Maintenance), `90%` charging efficiency, `20%` safety headroom, 3-phase expansion plan, sensitivity scenarios, and progressive disclosure.
 - **Deterministic Allocation Engine:**
-  - Interactive **Visual Charging Bay Timeline** across campus hours.
-  - Rule-based priority scheduler balancing urgency, anti-starvation wait bonus, tight-deadline slack, strict vehicle-charger compatibility, non-overlapping bay reservations, and simultaneous capacity ceilings—with concise explanations and alternatives for unfulfillable requests.
+  - Interactive **Visual Charging Bay Timeline** across campus operating hours.
+  - Rule-based priority scheduler balancing urgency, anti-starvation wait fairness, tight-deadline slack, compatibility, non-overlapping bay reservations, and simultaneous capacity limits—with plain-English explanations and alternatives for unfulfillable requests.
 - **Sustainability & Grid Impact Dashboard:**
-  - Computes annual kWh, grid charging emissions, equivalent annual travel distance (`km`), CO₂ avoided vs. petrol vehicles, and fuel savings under configurable grid intensity (`0.71 kg CO₂/kWh` default) and rooftop solar PV offsets, explicitly noting that EVs do not produce zero lifecycle emissions.
-- **Accessibility & Theming:** Warm-stone light theme (`#F7F7F5`) and dark theme (`#101011`) with muted forest-green (`#245C46`) accents, `System / Light / Dark` switcher, keyboard-accessible tables, and native `<dialog>` confirmation modal for **Reset Demo Data**.
+  - Estimates annual kWh, grid emissions, equivalent annual travel distance (`km`), CO₂ avoided vs. petrol vehicles, and fuel savings under configurable grid intensity (`0.71 kg CO₂/kWh` default) and solar PV offsets.
+- **Accessibility & Theming:** Warm-stone light theme (`#F7F7F5`) and charcoal dark theme (`#101011`) with muted forest-green (`#245C46`) accents, `Auto / Light / Dark` theme switcher, keyboard-scrollable tables, and native `<dialog>` confirmation modal for **Reset Demo Data**.
 
 ---
 
-## 3. Technology Stack
+## 4. Architecture & Module Structure
 
-- **Frontend:** React 19, TypeScript, Vite 8
-- **Styling:** Tailwind CSS v4 (`@tailwindcss/vite`) with `light-dark()` CSS tokens
-- **Charts & Icons:** Recharts, Lucide React
-- **Testing:** Vitest, React Testing Library, `@testing-library/jest-dom`, jsdom
-- **Persistence (MVP):** Browser `localStorage` via modular `StorageRepository` (`src/services/storageService.ts`), designed for clean swap-in of a future backend such as Supabase.
+CampusCharge separates UI components, state orchestration, pure calculation services, deterministic scheduling, validation, types, and persistence so a shared database backend (such as Supabase) can replace `localStorage` without modifying business logic or UI views.
+
+```text
+CampusCharge/
+├── index.html                           # FOUC-safe color-scheme bootstrap & metadata
+├── netlify.toml                         # Build command, publish dir (dist), SPA redirect
+├── package.json                         # Scripts & lightweight dependencies
+├── README.md                            # Complete project & compliance documentation
+├── JUDGES_GUIDE.md                      # 5-minute demo script & 32 judge Q&As
+└── src/
+    ├── types/
+    │   └── campusCharge.ts              # Strongly typed domain models & interfaces
+    ├── data/
+    │   └── presets.ts                   # Vehicle presets, charger specs, campus presets & demo seeds
+    ├── services/
+    │   ├── timeUtils.ts                 # HH:MM parsing/formatting, INR & rounding helpers
+    │   ├── validation.ts                # Input boundary & compatibility validation
+    │   ├── energyCalculator.ts          # Effective power, kWh, duration, INR cost & urgency
+    │   ├── infrastructurePlanner.ts     # Bay sizing, separated budgets, headroom & expansion phases
+    │   ├── allocationEngine.ts          # Deterministic 5-min slot scheduler & diagnostics
+    │   ├── sustainabilityCalculator.ts  # Equivalent-km grid vs. petrol emissions & savings
+    │   └── storageService.ts            # StorageRepository interface + LocalStorageRepository
+    ├── context/
+    │   └── CampusChargeContext.tsx      # Reactive state syncing requests, slots, planner & theme
+    ├── components/
+    │   ├── Layout.tsx                   # Monochrome sidebar, mobile drawer, theme & reset controls
+    │   ├── ConfirmDialog.tsx            # Native <dialog> confirmation modal
+    │   └── StatusBadges.tsx             # Accessible status, urgency, vehicle & charger badges
+    ├── pages/
+    │   ├── LandingPage.tsx              # Product overview & live campus metrics
+    │   ├── StudentDashboard.tsx         # Guided 3-step booking & slot tracking
+    │   ├── AdminDashboard.tsx           # Operational metrics, bay toggles & queue management
+    │   ├── AllocationEnginePage.tsx     # Visual bay timeline, load chart & decision explanations
+    │   ├── InfrastructurePlannerPage.tsx# Presets, separated budgets & progressive disclosure
+    │   └── SustainabilityPage.tsx       # Emissions, fuel savings & solar integration scenarios
+    └── test/
+        ├── setup.ts
+        ├── calculatorsAndValidation.test.ts
+        ├── allocationEngine.test.ts
+        ├── sustainabilityCalculator.test.ts
+        └── appWorkflow.test.tsx
+```
 
 ---
 
-## 4. Scheduling Algorithm Explanation
+## 5. Intelligent Decision-Making Logic & Formulas
 
-CampusCharge uses a **deterministic, rule-based** scheduling algorithm (`src/services/allocationEngine.ts`, not machine learning or AI):
+### Deterministic Scheduling Algorithm (`src/services/allocationEngine.ts`)
+
+CampusCharge uses a **deterministic, rule-based** scheduling algorithm (not machine learning or AI):
 
 1. **Priority Scoring:**
    `Priority = Urgency (0–100) + Wait Fairness Bonus (min(35, floor(waitMin / 10) × 5)) + Tight-Slack Bonus (10 if 0 ≤ slack ≤ 45 min)`
    - *Urgency (0–100)* combines return-trip range deficit (`0–40`), low state-of-charge (`0–30`), and stay-window deadline pressure (`0–30`).
    - *Wait Fairness* prevents lower-urgency requests from starving indefinitely.
 2. **Deterministic Sorting:** Active requests sort by `Priority` descending, then `waitingMinutes` descending, then `departureTime` ascending, then `requestCode` ascending.
-3. **Compatibility & Vehicle Power Caps:** Filters active bays by `supportedVehicles` (e.g., e-scooters never placed on 22 kW DC fast bays) and caps power draw at `min(charger.powerKw, request.maxVehicleChargeKw)`.
-4. **5-Minute Interval Search:** Scans 5-minute buckets inside `[max(opStart, arrival), min(opEnd, departure)]` to find the earliest slot with zero bay overlap and total concurrent campus draw `≤ availableCapacityKw`.
-5. **Bottleneck Diagnostics:** Unfulfillable requests report the exact cause (stay duration too short, feeder capacity saturated, or bay contention) and calculate a concrete alternative (such as extending departure by `N` minutes or accepting a partial top-up).
+3. **Compatibility & Vehicle Power Caps:** Filters active bays by `supportedVehicles` (e.g., e-scooters are never assigned to 22 kW DC fast bays) and caps power draw at `min(charger.powerKw, request.maxVehicleChargeKw)`.
+4. **5-Minute Interval Search:** Scans 5-minute buckets (`Float64Array(288)`) inside `[max(opStart, arrival), min(opEnd, departure)]` to pick the earliest slot with zero bay overlap and total concurrent campus draw `≤ availableCapacityKw`.
+5. **Bottleneck Diagnostics:** Unfulfillable requests report the exact cause (stay shorter than minimum charge time, feeder capacity saturated, or bay contention) and compute a concrete alternative (extending departure by `N` minutes or accepting a partial top-up).
 
----
-
-## 5. Calculation Formulas & Assumptions
+### Core Planning Formulas (`src/services/infrastructurePlanner.ts` & `energyCalculator.ts`)
 
 - **Daily Sessions:** `(Scooters × Daily Charge %) + (Cars ÷ Car Charge Interval Days)`
   - *Small Campus Pilot:* `(25 × 0.25) + (3 ÷ 12) = 6.25 + 0.25 = 6.50 sessions/day`
 - **Daily Grid Electricity (kWh):** `((Scooter Sessions × 1.5 kWh) + (Car Sessions × 20 kWh)) ÷ Efficiency (0.90)`
   - *Small Campus Pilot:* `(9.375 + 5.0) ÷ 0.90 ≈ 15.98 kWh/day` (`415.5 kWh/month` across `26` operating days)
-- **Effective Charging Power (Student Portal):** `min(Charger Power kW, Vehicle Onboard Limit kW)`
+- **Effective Charging Power:** `min(Charger Power kW, Vehicle Onboard Limit kW)`
 - **Safe Electrical Capacity (kW):** `Available Capacity (kW) × (1 − Safety Headroom %)` (`25 kW × 0.80 = 20.0 kW` safe limit)
 - **Separated Expenditures (INR):**
   - *Core Installation:* Scooter AC Hardware (`3 × ₹18,000 = ₹54,000`) + Electrical Work (`₹35,000` base + `4 × ₹6,500 = ₹61,000`) = `₹1,15,000`
@@ -80,16 +131,46 @@ CampusCharge uses a **deterministic, rule-based** scheduling algorithm (`src/ser
 
 ---
 
-## 6. Installation & Execution
+## 6. Technology Stack
+
+- **Frontend:** React 19, TypeScript, Vite 8
+- **Styling:** Tailwind CSS v4 (`@tailwindcss/vite`) with `light-dark()` CSS tokens
+- **Charts & Icons:** Recharts, Lucide React
+- **Testing:** Vitest, React Testing Library, `@testing-library/jest-dom`, jsdom
+- **Persistence (MVP):** Browser `localStorage` via `StorageRepository` (`src/services/storageService.ts`)
+
+---
+
+## 7. Usage & Live Walkthrough
+
+1. Open **<https://campuscharge.netlify.app>** (or run locally via `npm run dev`).
+2. Start on **Overview**, then click **Request Charging** to test the 3-step student flow (try selecting *Ola S1 Pro* to observe the `0.75 kW` vehicle power cap).
+3. Open **Admin Dashboard** to inspect the newly added request, hourly load chart, and simulated bay Online/Offline toggles.
+4. Open **Allocation Engine** to inspect the **Visual Charging Bay Timeline** and test **Simulate +15m Queue Wait** for anti-starvation fairness.
+5. Open **Infrastructure Planner** to switch between *Small*, *Medium*, and *Large Campus* presets or adjust tariff, efficiency, and headroom assumptions.
+6. Open **Sustainability** to inspect equivalent annual travel distance (`km/yr`), grid emissions, and rooftop solar offsets.
+7. Use **Reset Demo Data** in the sidebar/drawer to restore initial sample data cleanly (see [JUDGES_GUIDE.md](JUDGES_GUIDE.md) for a full 5-minute demo script and 32 judge Q&As).
+
+---
+
+## 8. Installation, Running & Testing Instructions
+
+### Prerequisites
+
+- Node.js LTS (verified with `v26.14.0`)
+- npm (verified with `11.21.3`)
+- Git
+
+### Local Setup
 
 ```bash
-git clone <repository-url>
+git clone https://github.com/andhaledeep51-boop/CampusCharge.git
 cd CampusCharge
 npm install
 npm run dev
 ```
 
-### Testing & Production Build
+### Automated Tests & Production Build
 
 ```bash
 npm test
@@ -97,33 +178,34 @@ npm run build
 npm run preview
 ```
 
-- **Automated Test Results (`vitest run`):** `4` test files passed, **`18 passed (18)`** in `4.97s`.
-- **Production Build (`tsc --noEmit && vite build`):** Passed cleanly in `1.12s`, outputting to `dist/`.
+- **Observed Test Results (`vitest run`):** `4` test files passed, **`18 passed (18)`** covering energy/urgency & vehicle power limits, Small/Medium/Large planner sizing & separated costs, input validation edge cases, allocation compatibility/non-overlap/fairness/capacity ceilings, sustainability calculations, and an end-to-end UI workflow.
+- **Observed Production Build (`tsc --noEmit && vite build`):** Passed cleanly with zero TypeScript errors, outputting production assets to `dist/`.
 
 ---
 
-## 7. Known Limitations
+## 9. Assumptions and Known Limitations
 
-- **Unverified Baseline Estimates:** Fleet counts (`25` scooters, `3` cars) are user-provided planning estimates until confirmed by a campus commuter survey.
-- **Browser-Local Storage:** Requests, bay states, and planner configurations persist in `localStorage` on one browser and are not synchronized across multiple users.
-- **No Live Hardware Telemetry:** Bay online/offline states and slot assignments are simulated without OCPP charger communication or utility smart meters.
-- **Preliminary Cost & Electrical Models:** Cost breakdowns are planning estimates (not vendor quotations), and electrical headroom checks do not certify site safety without an on-site inspection by a licensed electrical engineer.
-- **Operational Emissions Scope:** Sustainability estimates cover operational grid vs. petrol tailpipe comparisons over equivalent travel distances, excluding battery manufacturing and end-of-life emissions.
-
----
-
-## 8. Future Roadmap
-
-1. **Shared Database Backend:** Swap `LocalStorageRepository` for a `SupabaseRepository` implementing the existing `StorageRepository` interface for multi-user student/admin sync.
-2. **Campus Survey Verification:** Import verified commuter vehicle registrations to replace initial fleet assumptions.
-3. **OCPP Smart Charger Integration:** Connect real 3.3 kW / 7.4 kW AC EVSE hardware for live session metering and fault alerts.
-4. **Solar & Time-of-Day Optimization:** Align scheduled slots with campus rooftop solar generation curves and dynamic utility tariffs.
+- **Unverified Fleet Estimates:** Default fleet counts (`25` scooters, `3` cars) are treated as user-provided planning estimates until verified by an institutional campus survey.
+- **Browser-Local Storage (`localStorage`):** All requests, bay states, and planner configurations persist locally in your browser under `campuscharge_v2_*` keys and are not shared across different devices or users.
+- **Simulated Charging Infrastructure:** Bay statuses (`Bay S1–S3`, `Bay C1`) and slot assignments are software simulations; no physical EV chargers, OCPP endpoints, or utility smart meters are connected.
+- **Preliminary Cost & Electrical Estimates:** Hardware, electrical work, and maintenance figures are preliminary planning estimates—not vendor quotations—and electrical headroom checks do **not** certify site safety without an on-site inspection by a licensed electrical engineer.
+- **Non-Zero EV Lifecycle Emissions:** EV charging is **not** zero-emission; regional grid electricity generation (`0.71 kg CO₂/kWh` default baseline) and battery manufacturing carry upstream emissions. Operational comparisons evaluate equivalent travel distances excluding battery manufacturing and end-of-life stages.
 
 ---
 
-## 9. Netlify Deployment Configuration
+## 10. Future Scope
 
-[`netlify.toml`](netlify.toml) is configured for instant Netlify deployment:
+1. **Shared Multi-User Database:** Implement `SupabaseRepository` behind the existing `StorageRepository` interface for real-time student/admin synchronization and institutional reporting.
+2. **Verified Campus Survey Import:** Ingest verified student/faculty EV registrations to replace initial fleet assumptions.
+3. **OCPP 1.6 / 2.0.1 Integration:** Connect real 3.3 kW and 7.4 kW AC charging points for live meter telemetry and fault alerts.
+4. **Solar & Time-of-Day Optimization:** Align slot schedules dynamically with campus rooftop solar PV generation curves and utility time-of-day tariffs.
+
+---
+
+## 11. Deployment Configuration & Live Application URL
+
+- **Live Public Website (Netlify Free Plan):** **<https://campuscharge.netlify.app>**
+- **Netlify Configuration ([`netlify.toml`](netlify.toml)):**
 
 ```toml
 [build]
@@ -136,4 +218,4 @@ npm run preview
   status = 200
 ```
 
-Deploy by connecting the GitHub `main` branch in Netlify (`Build command: npm run build`, `Publish directory: dist`), or drag-and-drop the generated `dist/` folder for manual preview.
+- **Build Settings:** Production branch `main`, build command `npm run build`, publish directory `dist`.
