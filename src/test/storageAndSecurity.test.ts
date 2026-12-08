@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, it } from 'vitest';
 import { DEFAULT_CHARGER_UNITS, DEFAULT_PLANNER_CONFIG, DEFAULT_SUSTAINABILITY_CONFIG } from '../data/presets';
 import { LocalStorageRepository } from '../services/storageService';
-import { sanitizeLabel } from '../services/timeUtils';
+import { parseNumberInput, sanitizeLabel } from '../services/timeUtils';
 
 describe('Storage Schema Security, Persistence & Label Sanitization', () => {
   beforeEach(() => {
@@ -97,5 +97,47 @@ describe('Storage Schema Security, Persistence & Label Sanitization', () => {
     expect(sanitizeLabel('  Ola\u0000 S1\u001F\u007F   Pro  ', 40)).toBe('Ola S1 Pro');
     expect(sanitizeLabel('A'.repeat(100), 40)).toHaveLength(40);
     expect(sanitizeLabel(12345 as unknown as string, 40)).toBe('');
+  });
+
+  it('validates completed slot timestamps and deduplicates repeated IDs from localStorage', () => {
+    const validCompleted = {
+      id: 'dup-id',
+      requestCode: 'CC-8801',
+      vehicleLabel: 'Ather 450X · Dup 1',
+      vehicleType: 'scooter',
+      batteryCapacityKwh: 3.7,
+      maxVehicleChargeKw: 1.5,
+      currentBatteryPct: 30,
+      estimatedRemainingRangeKm: 25,
+      returnJourneyDistanceKm: 30,
+      arrivalTime: '09:00',
+      departureTime: '13:00',
+      preferredChargerType: 'slow_ac',
+      status: 'completed',
+      waitingMinutes: 5,
+      scheduledStartTime: 'invalid-time-payload',
+      scheduledEndTime: '99:99',
+    };
+    const duplicateEntry = {
+      ...validCompleted,
+      requestCode: 'CC-8802',
+      vehicleLabel: 'Duplicate ID Entry',
+    };
+    window.localStorage.setItem(
+      'campuscharge_v2_requests',
+      JSON.stringify([validCompleted, duplicateEntry])
+    );
+
+    const repo = new LocalStorageRepository();
+    const snapshot = repo.loadSnapshot();
+    expect(snapshot.requests).toHaveLength(1);
+    expect(snapshot.requests[0]?.requestCode).toBe('CC-8801');
+    expect(snapshot.requests[0]?.scheduledStartTime).toBeUndefined();
+    expect(snapshot.requests[0]?.scheduledEndTime).toBeUndefined();
+
+    expect(Number.isNaN(parseNumberInput(''))).toBe(true);
+    expect(Number.isNaN(parseNumberInput('   '))).toBe(true);
+    expect(parseNumberInput('0')).toBe(0);
+    expect(parseNumberInput('42.5')).toBe(42.5);
   });
 });

@@ -14,6 +14,7 @@ import { RECHARTS_GRID_STROKE, RECHARTS_TOOLTIP_PROPS, useCountUp } from '../com
 import { useCampusCharge } from '../context/CampusChargeContext';
 import { DEFAULT_SUSTAINABILITY_CONFIG } from '../data/presets';
 import { calculateSustainabilityMetrics } from '../services/sustainabilityCalculator';
+import { parseNumberInput } from '../services/timeUtils';
 import { validateSustainabilityConfig } from '../services/validation';
 import type { SustainabilityConfig } from '../types/campusCharge';
 
@@ -215,7 +216,10 @@ export function SustainabilityPage() {
                       : draft.gridEmissionFactorKgPerKwh
                   }
                   onChange={(e) =>
-                    applyUpdate({ ...draft, gridEmissionFactorKgPerKwh: Number(e.target.value) })
+                    applyUpdate({
+                      ...draft,
+                      gridEmissionFactorKgPerKwh: parseNumberInput(e.target.value),
+                    })
                   }
                   className="mt-1 min-h-10 w-full rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface-solid)] px-3 py-2 text-sm tabular-nums"
                 />
@@ -233,7 +237,7 @@ export function SustainabilityPage() {
                   max={100}
                   value={Number.isNaN(draft.solarOffsetPct) ? '' : draft.solarOffsetPct}
                   onChange={(e) =>
-                    applyUpdate({ ...draft, solarOffsetPct: Number(e.target.value) })
+                    applyUpdate({ ...draft, solarOffsetPct: parseNumberInput(e.target.value) })
                   }
                   className="mt-1 min-h-10 w-full rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface-solid)] px-3 py-2 text-sm tabular-nums"
                 />
@@ -254,7 +258,10 @@ export function SustainabilityPage() {
                       : draft.iceCarEmissionKgPerKm
                   }
                   onChange={(e) =>
-                    applyUpdate({ ...draft, iceCarEmissionKgPerKm: Number(e.target.value) })
+                    applyUpdate({
+                      ...draft,
+                      iceCarEmissionKgPerKm: parseNumberInput(e.target.value),
+                    })
                   }
                   className="mt-1 min-h-10 w-full rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface-solid)] px-3 py-2 text-sm tabular-nums"
                 />
@@ -277,7 +284,7 @@ export function SustainabilityPage() {
                   onChange={(e) =>
                     applyUpdate({
                       ...draft,
-                      iceTwoWheelerEmissionKgPerKm: Number(e.target.value),
+                      iceTwoWheelerEmissionKgPerKm: parseNumberInput(e.target.value),
                     })
                   }
                   className="mt-1 min-h-10 w-full rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface-solid)] px-3 py-2 text-sm tabular-nums"
@@ -299,7 +306,10 @@ export function SustainabilityPage() {
                       : draft.petrolPricePerLitreInr
                   }
                   onChange={(e) =>
-                    applyUpdate({ ...draft, petrolPricePerLitreInr: Number(e.target.value) })
+                    applyUpdate({
+                      ...draft,
+                      petrolPricePerLitreInr: parseNumberInput(e.target.value),
+                    })
                   }
                   className="mt-1 min-h-10 w-full rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface-solid)] px-3 py-2 text-sm tabular-nums"
                 />
@@ -318,7 +328,10 @@ export function SustainabilityPage() {
                     Number.isNaN(draft.electricityTariffInr) ? '' : draft.electricityTariffInr
                   }
                   onChange={(e) =>
-                    applyUpdate({ ...draft, electricityTariffInr: Number(e.target.value) })
+                    applyUpdate({
+                      ...draft,
+                      electricityTariffInr: parseNumberInput(e.target.value),
+                    })
                   }
                   className="mt-1 min-h-10 w-full rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface-solid)] px-3 py-2 text-sm tabular-nums"
                 />

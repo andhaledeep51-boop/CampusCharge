@@ -3,6 +3,11 @@ export function finiteOr(value: unknown, fallback: number): number {
   return typeof value === 'number' && Number.isFinite(value) ? value : fallback;
 }
 
+/** Parses controlled `<input type="number">` text cleanly without turning `""` into `0`. */
+export function parseNumberInput(raw: string): number {
+  return raw.trim() === '' ? Number.NaN : Number(raw);
+}
+
 /** Clamps a numeric value into [min, max], returning fallback when non-finite. */
 export function clampFinite(
   value: unknown,

@@ -26,7 +26,7 @@ import {
 import { useCampusCharge } from '../context/CampusChargeContext';
 import { CAMPUS_PRESETS, DEFAULT_PLANNER_CONFIG } from '../data/presets';
 import { calculateInfrastructurePlan } from '../services/infrastructurePlanner';
-import { formatInr } from '../services/timeUtils';
+import { formatInr, parseNumberInput } from '../services/timeUtils';
 import { validatePlannerConfig } from '../services/validation';
 import type { CampusPresetId, PlannerConfig } from '../types/campusCharge';
 
@@ -232,7 +232,7 @@ export function InfrastructurePlannerPage() {
                     max={20000}
                     value={Number.isNaN(draft.scooterCount) ? '' : draft.scooterCount}
                     onChange={(e) =>
-                      applyUpdate({ ...draft, scooterCount: Number(e.target.value) })
+                      applyUpdate({ ...draft, scooterCount: parseNumberInput(e.target.value) })
                     }
                     className="mt-1 min-h-10 w-full rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-page)] px-3 py-2 text-sm tabular-nums"
                   />
@@ -247,7 +247,9 @@ export function InfrastructurePlannerPage() {
                     min={0}
                     max={5000}
                     value={Number.isNaN(draft.carCount) ? '' : draft.carCount}
-                    onChange={(e) => applyUpdate({ ...draft, carCount: Number(e.target.value) })}
+                    onChange={(e) =>
+                      applyUpdate({ ...draft, carCount: parseNumberInput(e.target.value) })
+                    }
                     className="mt-1 min-h-10 w-full rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-page)] px-3 py-2 text-sm tabular-nums"
                   />
                 </div>
@@ -270,7 +272,10 @@ export function InfrastructurePlannerPage() {
                       : draft.dailyScooterChargingPct
                   }
                   onChange={(e) =>
-                    applyUpdate({ ...draft, dailyScooterChargingPct: Number(e.target.value) })
+                    applyUpdate({
+                      ...draft,
+                      dailyScooterChargingPct: parseNumberInput(e.target.value),
+                    })
                   }
                   className="mt-1 min-h-10 w-full rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface-solid)] px-3 py-2 text-sm tabular-nums"
                 />
@@ -291,7 +296,10 @@ export function InfrastructurePlannerPage() {
                       : draft.carChargingIntervalDays
                   }
                   onChange={(e) =>
-                    applyUpdate({ ...draft, carChargingIntervalDays: Number(e.target.value) })
+                    applyUpdate({
+                      ...draft,
+                      carChargingIntervalDays: parseNumberInput(e.target.value),
+                    })
                   }
                   className="mt-1 min-h-10 w-full rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface-solid)] px-3 py-2 text-sm tabular-nums"
                 />
@@ -310,7 +318,10 @@ export function InfrastructurePlannerPage() {
                   max={10000}
                   value={Number.isNaN(draft.availableCapacityKw) ? '' : draft.availableCapacityKw}
                   onChange={(e) =>
-                    applyUpdate({ ...draft, availableCapacityKw: Number(e.target.value) })
+                    applyUpdate({
+                      ...draft,
+                      availableCapacityKw: parseNumberInput(e.target.value),
+                    })
                   }
                   className="mt-1 min-h-10 w-full rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface-solid)] px-3 py-2 text-sm tabular-nums"
                 />
@@ -330,7 +341,10 @@ export function InfrastructurePlannerPage() {
                     Number.isNaN(draft.electricityTariffInr) ? '' : draft.electricityTariffInr
                   }
                   onChange={(e) =>
-                    applyUpdate({ ...draft, electricityTariffInr: Number(e.target.value) })
+                    applyUpdate({
+                      ...draft,
+                      electricityTariffInr: parseNumberInput(e.target.value),
+                    })
                   }
                   className="mt-1 min-h-10 w-full rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface-solid)] px-3 py-2 text-sm tabular-nums"
                 />
@@ -403,7 +417,10 @@ export function InfrastructurePlannerPage() {
                       step="0.1"
                       value={Number.isNaN(draft.avgScooterEnergyKwh) ? '' : draft.avgScooterEnergyKwh}
                       onChange={(e) =>
-                        applyUpdate({ ...draft, avgScooterEnergyKwh: Number(e.target.value) })
+                        applyUpdate({
+                          ...draft,
+                          avgScooterEnergyKwh: parseNumberInput(e.target.value),
+                        })
                       }
                       className="mt-1 min-h-10 w-full rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface-solid)] px-3 text-xs tabular-nums"
                     />
@@ -418,7 +435,10 @@ export function InfrastructurePlannerPage() {
                       step="1"
                       value={Number.isNaN(draft.avgCarEnergyKwh) ? '' : draft.avgCarEnergyKwh}
                       onChange={(e) =>
-                        applyUpdate({ ...draft, avgCarEnergyKwh: Number(e.target.value) })
+                        applyUpdate({
+                          ...draft,
+                          avgCarEnergyKwh: parseNumberInput(e.target.value),
+                        })
                       }
                       className="mt-1 min-h-10 w-full rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface-solid)] px-3 text-xs tabular-nums"
                     />
@@ -434,7 +454,10 @@ export function InfrastructurePlannerPage() {
                       max={100}
                       value={Number.isNaN(draft.chargingEfficiencyPct) ? '' : draft.chargingEfficiencyPct}
                       onChange={(e) =>
-                        applyUpdate({ ...draft, chargingEfficiencyPct: Number(e.target.value) })
+                        applyUpdate({
+                          ...draft,
+                          chargingEfficiencyPct: parseNumberInput(e.target.value),
+                        })
                       }
                       className="mt-1 min-h-10 w-full rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface-solid)] px-3 text-xs tabular-nums"
                     />
@@ -450,7 +473,10 @@ export function InfrastructurePlannerPage() {
                       max={60}
                       value={Number.isNaN(draft.safetyHeadroomPct) ? '' : draft.safetyHeadroomPct}
                       onChange={(e) =>
-                        applyUpdate({ ...draft, safetyHeadroomPct: Number(e.target.value) })
+                        applyUpdate({
+                          ...draft,
+                          safetyHeadroomPct: parseNumberInput(e.target.value),
+                        })
                       }
                       className="mt-1 min-h-10 w-full rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface-solid)] px-3 text-xs tabular-nums"
                     />
@@ -466,7 +492,10 @@ export function InfrastructurePlannerPage() {
                       max={31}
                       value={Number.isNaN(draft.operatingDaysPerMonth) ? '' : draft.operatingDaysPerMonth}
                       onChange={(e) =>
-                        applyUpdate({ ...draft, operatingDaysPerMonth: Number(e.target.value) })
+                        applyUpdate({
+                          ...draft,
+                          operatingDaysPerMonth: parseNumberInput(e.target.value),
+                        })
                       }
                       className="mt-1 min-h-10 w-full rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface-solid)] px-3 text-xs tabular-nums"
                     />
@@ -482,7 +511,10 @@ export function InfrastructurePlannerPage() {
                       max={200}
                       value={Number.isNaN(draft.annualAdoptionGrowthPct) ? '' : draft.annualAdoptionGrowthPct}
                       onChange={(e) =>
-                        applyUpdate({ ...draft, annualAdoptionGrowthPct: Number(e.target.value) })
+                        applyUpdate({
+                          ...draft,
+                          annualAdoptionGrowthPct: parseNumberInput(e.target.value),
+                        })
                       }
                       className="mt-1 min-h-10 w-full rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface-solid)] px-3 text-xs tabular-nums"
                     />
@@ -503,7 +535,7 @@ export function InfrastructurePlannerPage() {
                       onChange={(e) =>
                         applyUpdate({
                           ...draft,
-                          scooterChargerHardwareCostInr: Number(e.target.value),
+                          scooterChargerHardwareCostInr: parseNumberInput(e.target.value),
                         })
                       }
                       className="mt-1 min-h-10 w-full rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface-solid)] px-3 text-xs tabular-nums"
@@ -525,7 +557,7 @@ export function InfrastructurePlannerPage() {
                       onChange={(e) =>
                         applyUpdate({
                           ...draft,
-                          carChargerHardwareCostInr: Number(e.target.value),
+                          carChargerHardwareCostInr: parseNumberInput(e.target.value),
                         })
                       }
                       className="mt-1 min-h-10 w-full rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface-solid)] px-3 text-xs tabular-nums"
@@ -547,7 +579,7 @@ export function InfrastructurePlannerPage() {
                       onChange={(e) =>
                         applyUpdate({
                           ...draft,
-                          electricalWorkBaseCostInr: Number(e.target.value),
+                          electricalWorkBaseCostInr: parseNumberInput(e.target.value),
                         })
                       }
                       className="mt-1 min-h-10 w-full rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface-solid)] px-3 text-xs tabular-nums"
@@ -569,7 +601,7 @@ export function InfrastructurePlannerPage() {
                       onChange={(e) =>
                         applyUpdate({
                           ...draft,
-                          electricalWorkPerPointInr: Number(e.target.value),
+                          electricalWorkPerPointInr: parseNumberInput(e.target.value),
                         })
                       }
                       className="mt-1 min-h-10 w-full rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface-solid)] px-3 text-xs tabular-nums"
@@ -591,7 +623,7 @@ export function InfrastructurePlannerPage() {
                       onChange={(e) =>
                         applyUpdate({
                           ...draft,
-                          annualMaintenancePerPointInr: Number(e.target.value),
+                          annualMaintenancePerPointInr: parseNumberInput(e.target.value),
                         })
                       }
                       className="mt-1 min-h-10 w-full rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface-solid)] px-3 text-xs tabular-nums"

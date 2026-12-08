@@ -11,7 +11,7 @@ import { AnimatedProgressBar, BatteryRing, VehicleSvg } from '../components/Visu
 import { useCampusCharge } from '../context/CampusChargeContext';
 import { CHARGER_SPECS, VEHICLE_MODEL_PRESETS, VEHICLE_SPECS } from '../data/presets';
 import { calculateEnergyAndUrgency } from '../services/energyCalculator';
-import { formatInr } from '../services/timeUtils';
+import { formatInr, parseNumberInput } from '../services/timeUtils';
 import { validateChargingRequest } from '../services/validation';
 import type { ChargerType, ChargingRequestInput, VehicleType } from '../types/campusCharge';
 
@@ -355,7 +355,10 @@ export function StudentDashboard() {
                         onBlur={() => setTouched((p) => ({ ...p, batteryCapacityKwh: true }))}
                         onChange={(e) => {
                           setSelectedPresetId('custom');
-                          setForm((p) => ({ ...p, batteryCapacityKwh: Number(e.target.value) }));
+                          setForm((p) => ({
+                            ...p,
+                            batteryCapacityKwh: parseNumberInput(e.target.value),
+                          }));
                         }}
                         className="mt-1 min-h-10 w-full rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface-solid)] px-3 py-2 text-sm tabular-nums"
                       />
@@ -388,7 +391,10 @@ export function StudentDashboard() {
                         onBlur={() => setTouched((p) => ({ ...p, maxVehicleChargeKw: true }))}
                         onChange={(e) => {
                           setSelectedPresetId('custom');
-                          setForm((p) => ({ ...p, maxVehicleChargeKw: Number(e.target.value) }));
+                          setForm((p) => ({
+                            ...p,
+                            maxVehicleChargeKw: parseNumberInput(e.target.value),
+                          }));
                         }}
                         className="mt-1 min-h-10 w-full rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface-solid)] px-3 py-2 text-sm tabular-nums"
                       />
@@ -528,7 +534,10 @@ export function StudentDashboard() {
                   aria-describedby="req-soc-err"
                   onBlur={() => setTouched((p) => ({ ...p, currentBatteryPct: true }))}
                   onChange={(e) =>
-                    setForm((p) => ({ ...p, currentBatteryPct: Number(e.target.value) }))
+                    setForm((p) => ({
+                      ...p,
+                      currentBatteryPct: parseNumberInput(e.target.value),
+                    }))
                   }
                   className="mt-1 min-h-11 w-full rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface-solid)] px-3 py-2 text-sm tabular-nums"
                 />
@@ -560,7 +569,10 @@ export function StudentDashboard() {
                   aria-describedby="req-range-err"
                   onBlur={() => setTouched((p) => ({ ...p, estimatedRemainingRangeKm: true }))}
                   onChange={(e) =>
-                    setForm((p) => ({ ...p, estimatedRemainingRangeKm: Number(e.target.value) }))
+                    setForm((p) => ({
+                      ...p,
+                      estimatedRemainingRangeKm: parseNumberInput(e.target.value),
+                    }))
                   }
                   className="mt-1 min-h-11 w-full rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface-solid)] px-3 py-2 text-sm tabular-nums"
                 />
@@ -590,7 +602,10 @@ export function StudentDashboard() {
                   aria-describedby="req-return-err"
                   onBlur={() => setTouched((p) => ({ ...p, returnJourneyDistanceKm: true }))}
                   onChange={(e) =>
-                    setForm((p) => ({ ...p, returnJourneyDistanceKm: Number(e.target.value) }))
+                    setForm((p) => ({
+                      ...p,
+                      returnJourneyDistanceKm: parseNumberInput(e.target.value),
+                    }))
                   }
                   className="mt-1 min-h-11 w-full rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface-solid)] px-3 py-2 text-sm tabular-nums"
                 />

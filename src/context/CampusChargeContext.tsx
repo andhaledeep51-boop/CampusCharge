@@ -70,7 +70,7 @@ function applyColorSchemeToDom(pref: ColorSchemePreference, resolved: 'light' | 
 function generateRequestCode(existing: ChargingRequest[]): string {
   const maxNum = existing.reduce((max, req) => {
     const match = /^CC-(\d+)$/.exec(req.requestCode);
-    const num = match ? Number(match[1]) : 1000;
+    const num = match ? Math.min(999_999, Number(match[1])) : 1000;
     return Math.max(max, num);
   }, 1047);
   return `CC-${maxNum + 1}`;

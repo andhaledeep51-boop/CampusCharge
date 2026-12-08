@@ -16,7 +16,7 @@ import type {
   VehicleType,
 } from '../types/campusCharge';
 import { calculateEnergyAndUrgency } from './energyCalculator';
-import { finiteOr, sanitizeLabel } from './timeUtils';
+import { finiteOr, isValidTimeString, sanitizeLabel } from './timeUtils';
 import {
   validateChargingRequest,
   validatePlannerConfig,
@@ -245,9 +245,11 @@ function sanitizeChargerList(raw: unknown): ChargerUnit[] | null {
   }
 
   const clean: ChargerUnit[] = [];
+  const seenIds = new Set<string>();
   for (const item of raw.slice(0, MAX_STORED_CHARGERS)) {
     if (!isPlainRecord(item)) continue;
     const id = sanitizeLabel(item.id, 40);
+    if (!id || seenIds.has(id)) continue;
     const name = sanitizeLabel(item.name, 60);
     const location = sanitizeLabel(item.location, 60);
     const type = item.type as ChargerType;
@@ -273,6 +275,7 @@ function sanitizeChargerList(raw: unknown): ChargerUnit[] | null {
       continue;
     }
 
+    seenIds.add(id);
     clean.push({
       id,
       name,
@@ -293,10 +296,12 @@ function sanitizeRequestList(raw: unknown, plannerConfig: PlannerConfig): Chargi
   }
 
   const clean: ChargingRequest[] = [];
+  const seenIds = new Set<string>();
   for (const item of raw.slice(0, MAX_STORED_REQUESTS)) {
     if (!isPlainRecord(item)) continue;
 
     const id = sanitizeLabel(item.id, 64);
+    if (!id || seenIds.has(id)) continue;
     const requestCode = sanitizeLabel(item.requestCode, 20);
     const vehicleLabel = sanitizeLabel(item.vehicleLabel, 40);
     const vehicleType = item.vehicleType as VehicleType;
@@ -339,6 +344,7 @@ function sanitizeRequestList(raw: unknown, plannerConfig: PlannerConfig): Chargi
         ? item.createdAt
         : new Date().toISOString();
 
+    seenIds.add(id);
     clean.push({
       ...baseInput,
       id,
@@ -361,8 +367,13 @@ function sanitizeRequestList(raw: unknown, plannerConfig: PlannerConfig): Chargi
           ? sanitizeLabel(item.assignedChargerName, 60)
           : undefined,
       scheduledStartTime:
-        typeof item.scheduledStartTime === 'string' ? item.scheduledStartTime : undefined,
-      scheduledEndTime: typeof item.scheduledEndTime === 'string' ? item.scheduledEndTime : undefined,
+        typeof item.scheduledStartTime === 'string' && isValidTimeString(item.scheduledStartTime)
+          ? item.scheduledStartTime
+          : undefined,
+      scheduledEndTime:
+        typeof item.scheduledEndTime === 'string' && isValidTimeString(item.scheduledEndTime)
+          ? item.scheduledEndTime
+          : undefined,
     });
   }
 
