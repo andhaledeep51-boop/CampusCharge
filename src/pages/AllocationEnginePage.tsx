@@ -10,11 +10,16 @@ import {
   YAxis,
 } from 'recharts';
 import { StatusBadge, UrgencyBadge, VehicleBadge } from '../components/StatusBadges';
+import { useCountUp } from '../components/Visuals';
 import { useCampusCharge } from '../context/CampusChargeContext';
 
 export function AllocationEnginePage() {
   const { allocationResult, chargers, plannerConfig, simulateQueueWait, setCurrentPage } =
     useCampusCharge();
+
+  const scheduledCountAnim = useCountUp(allocationResult.scheduledCount, 0);
+  const unfulfillableAnim = useCountUp(allocationResult.unfulfillableCount, 0);
+  const waitBonusAnim = useCountUp(allocationResult.averageWaitBonusApplied, 1);
 
   const opStartMin = plannerConfig.operatingStartHour * 60;
   const opEndMin = Math.max(opStartMin + 60, plannerConfig.operatingEndHour * 60);
@@ -41,7 +46,7 @@ export function AllocationEnginePage() {
           <button
             type="button"
             onClick={() => simulateQueueWait(15)}
-            className="inline-flex min-h-10 items-center gap-2 rounded-lg bg-[var(--accent)] px-4 py-2 text-xs font-medium text-[var(--accent-contrast)] hover:bg-[var(--accent-hover)]"
+            className="inline-flex min-h-10 items-center gap-2 rounded-xl bg-[#065f46] px-4 py-2 text-xs font-medium text-white hover:bg-[#044e3a] dark:bg-[#059669]"
           >
             <Clock className="h-3.5 w-3.5" aria-hidden="true" />
             <span>Simulate +15m Queue Wait</span>
@@ -49,7 +54,7 @@ export function AllocationEnginePage() {
           <button
             type="button"
             onClick={() => setCurrentPage('planner')}
-            className="inline-flex min-h-10 items-center gap-2 rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-4 py-2 text-xs font-medium hover:bg-[var(--bg-elevated)]"
+            className="inline-flex min-h-10 items-center gap-2 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface-solid)] px-4 py-2 text-xs font-medium hover:bg-[var(--bg-elevated)]"
           >
             <Sliders className="h-3.5 w-3.5" aria-hidden="true" />
             <span>Capacity: {plannerConfig.availableCapacityKw} kW</span>
@@ -59,45 +64,45 @@ export function AllocationEnginePage() {
 
       {/* Allocation Summary */}
       <section aria-label="Allocation Summary" className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-        <div className="rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-5">
-          <div className="text-xs font-medium text-[var(--text-secondary)]">Assigned Slots</div>
-          <div className="mt-1.5 text-2xl font-semibold tabular-nums text-[var(--accent)]">
-            {allocationResult.scheduledCount}
+        <div className="bento-hero-card animate-stagger stagger-1 rounded-2xl p-5">
+          <div className="text-xs font-medium text-emerald-100/85">Assigned Slots</div>
+          <div className="mt-1.5 text-3xl font-bold tabular-nums text-white">
+            {scheduledCountAnim}
           </div>
-          <div className="mt-1 text-xs text-[var(--text-secondary)] tabular-nums">
+          <div className="mt-1 text-xs text-emerald-100/85 tabular-nums">
             {allocationResult.totalScheduledEnergyKwh} kWh scheduled
           </div>
         </div>
 
-        <div className="rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-5">
+        <div className="glass-card hover-lift animate-stagger stagger-2 rounded-2xl p-5">
           <div className="text-xs font-medium text-[var(--text-secondary)]">
             Unfulfillable Before Deadline
           </div>
-          <div className="mt-1.5 text-2xl font-semibold tabular-nums">
-            {allocationResult.unfulfillableCount}
+          <div className="mt-1.5 text-3xl font-bold tabular-nums text-[var(--text-primary)]">
+            {unfulfillableAnim}
           </div>
           <div className="mt-1 text-xs text-[var(--text-secondary)]">
             Bottleneck &amp; alternative provided
           </div>
         </div>
 
-        <div className="rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-5">
+        <div className="glass-card hover-lift animate-stagger stagger-3 rounded-2xl p-5">
           <div className="text-xs font-medium text-[var(--text-secondary)]">
             Avg Wait-Fairness Bonus
           </div>
-          <div className="mt-1.5 text-2xl font-semibold tabular-nums">
-            +{allocationResult.averageWaitBonusApplied} pts
+          <div className="mt-1.5 text-3xl font-bold tabular-nums text-[var(--text-primary)]">
+            +{waitBonusAnim} pts
           </div>
           <div className="mt-1 text-xs text-[var(--text-secondary)]">
             Prevents queue starvation
           </div>
         </div>
 
-        <div className="rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-5">
+        <div className="glass-card hover-lift animate-stagger stagger-4 rounded-2xl p-5">
           <div className="text-xs font-medium text-[var(--text-secondary)]">
             Completed / Cancelled
           </div>
-          <div className="mt-1.5 text-2xl font-semibold tabular-nums">
+          <div className="mt-1.5 text-3xl font-bold tabular-nums text-[var(--text-primary)]">
             {allocationResult.completedCount} / {allocationResult.cancelledCount}
           </div>
           <div className="mt-1 text-xs text-[var(--text-secondary)]">
@@ -107,7 +112,7 @@ export function AllocationEnginePage() {
       </section>
 
       {/* Visual Charging Bay Schedule / Timeline */}
-      <section className="rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-5 sm:p-6">
+      <section className="glass-card rounded-2xl p-5 sm:p-6">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div>
             <h2 className="text-base font-semibold">Visual Charging Bay Timeline</h2>
@@ -119,7 +124,6 @@ export function AllocationEnginePage() {
 
         <div className="mt-4 overflow-x-auto">
           <div className="min-w-[640px] space-y-3">
-            {/* Time Axis Header */}
             <div className="flex items-center gap-3 text-[11px] text-[var(--text-secondary)] tabular-nums">
               <div className="w-44 shrink-0 font-medium">Simulated Bay</div>
               <div className="relative flex-1 h-5 border-b border-[var(--border-subtle)]">
@@ -156,7 +160,7 @@ export function AllocationEnginePage() {
                     </div>
                   </div>
 
-                  <div className="relative h-10 flex-1 rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-page)] overflow-hidden">
+                  <div className="relative h-10 flex-1 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface-solid)] overflow-hidden">
                     {baySlots.length === 0 ? (
                       <div className="flex h-full items-center px-3 text-[11px] text-[var(--text-secondary)]">
                         {bay.isActive ? 'No sessions assigned' : 'Bay offline (simulated)'}
@@ -171,7 +175,7 @@ export function AllocationEnginePage() {
                           <div
                             key={slot.requestId}
                             title={`${slot.requestCode} · ${slot.vehicleLabel} (${slot.scheduledStartTime}–${slot.scheduledEndTime})`}
-                            className="absolute top-1 bottom-1 flex items-center overflow-hidden rounded bg-[var(--accent)] px-1.5 text-[10px] font-medium text-[var(--accent-contrast)] border border-white/20 tabular-nums"
+                            className="absolute top-1 bottom-1 flex items-center overflow-hidden rounded-lg bg-[#065f46] dark:bg-[#059669] px-1.5 text-[10px] font-medium text-white border border-white/25 tabular-nums transition-all hover:brightness-110"
                             style={{ left: `${leftPct}%`, width: `${widthPct}%` }}
                           >
                             <span className="truncate">
@@ -191,7 +195,7 @@ export function AllocationEnginePage() {
 
       {/* Hourly Load & Deterministic Pipeline */}
       <section className="grid gap-6 lg:grid-cols-12">
-        <div className="lg:col-span-7 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-5">
+        <div className="lg:col-span-7 glass-card hover-lift rounded-2xl p-5">
           <h2 className="text-base font-semibold">Simultaneous Grid Load vs. Capacity Ceiling</h2>
           <p className="text-xs text-[var(--text-secondary)]">
             Total concurrent power never exceeds {plannerConfig.availableCapacityKw} kW.
@@ -199,15 +203,15 @@ export function AllocationEnginePage() {
           <div className="mt-4 h-56 w-full">
             <ResponsiveContainer width="100%" height="100%">
               <BarChart data={allocationResult.hourlyLoad}>
-                <CartesianGrid strokeDasharray="3 3" stroke="rgba(113,113,122,0.2)" />
-                <XAxis dataKey="hourLabel" tick={{ fontSize: 12 }} />
-                <YAxis tick={{ fontSize: 12 }} unit=" kW" />
+                <CartesianGrid strokeDasharray="3 3" stroke="rgba(16,185,129,0.14)" />
+                <XAxis dataKey="hourLabel" tick={{ fill: 'var(--text-secondary)', fontSize: 12 }} />
+                <YAxis tick={{ fill: 'var(--text-secondary)', fontSize: 12 }} unit=" kW" />
                 <Tooltip
                   contentStyle={{
-                    backgroundColor: 'var(--bg-surface)',
+                    backgroundColor: 'var(--bg-surface-solid)',
                     borderColor: 'var(--border-subtle)',
                     color: 'var(--text-primary)',
-                    borderRadius: '0.5rem',
+                    borderRadius: '0.75rem',
                   }}
                   labelStyle={{ color: 'var(--text-primary)', fontWeight: 600 }}
                   itemStyle={{ color: 'var(--text-primary)' }}
@@ -220,21 +224,21 @@ export function AllocationEnginePage() {
                 <Bar
                   dataKey="scheduledPowerKw"
                   name="Scheduled Peak Draw (kW)"
-                  fill="#245c46"
-                  radius={[4, 4, 0, 0]}
+                  fill="#00b875"
+                  radius={[8, 8, 0, 0]}
                 />
               </BarChart>
             </ResponsiveContainer>
           </div>
         </div>
 
-        <div className="lg:col-span-5 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-5">
+        <div className="lg:col-span-5 glass-card rounded-2xl p-5">
           <h2 className="text-base font-semibold">Deterministic Rule Pipeline</h2>
           <ol className="mt-3 space-y-2 text-xs leading-relaxed text-[var(--text-secondary)]">
             {allocationResult.algorithmSteps.map((step) => (
               <li
                 key={step}
-                className="rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-page)] px-3 py-2"
+                className="rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface-solid)] px-3 py-2"
               >
                 {step}
               </li>
@@ -244,7 +248,7 @@ export function AllocationEnginePage() {
       </section>
 
       {/* Transparent Decision Log */}
-      <section className="rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-5 sm:p-6">
+      <section className="glass-card rounded-2xl p-5 sm:p-6">
         <h2 className="text-base font-semibold">
           Allocation Decisions ({allocationResult.decisions.length})
         </h2>
@@ -253,13 +257,16 @@ export function AllocationEnginePage() {
         </p>
 
         {allocationResult.decisions.length === 0 ? (
-          <div className="mt-4 rounded-lg border border-dashed border-[var(--border-subtle)] p-6 text-center text-sm text-[var(--text-secondary)]">
+          <div className="mt-4 rounded-xl border border-dashed border-[var(--border-subtle)] p-6 text-center text-sm text-[var(--text-secondary)]">
             No charging requests in queue.
           </div>
         ) : (
-          <div className="mt-4 divide-y divide-[var(--border-subtle)] rounded-lg border border-[var(--border-subtle)]">
+          <div className="mt-4 space-y-3">
             {allocationResult.decisions.map((decision) => (
-              <article key={decision.requestId} className="p-4">
+              <article
+                key={decision.requestId}
+                className="hover-lift rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface-solid)] p-4"
+              >
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <div className="flex flex-wrap items-center gap-2">
                     <span className="font-mono text-xs font-semibold text-[var(--accent)]">
@@ -293,7 +300,7 @@ export function AllocationEnginePage() {
                 </p>
 
                 {decision.alternative && (
-                  <div className="mt-2 rounded-lg border border-amber-300 bg-amber-50 px-3 py-2 text-xs text-amber-900 dark:border-amber-900 dark:bg-amber-950/40 dark:text-amber-100">
+                  <div className="mt-2 rounded-xl border border-amber-300 bg-amber-50 px-3 py-2 text-xs text-amber-900 dark:border-amber-900 dark:bg-amber-950/40 dark:text-amber-100">
                     <strong>Suggested Alternative:</strong> {decision.alternative}
                   </div>
                 )}

@@ -7,6 +7,7 @@ import {
   Trash2,
 } from 'lucide-react';
 import { ChargerBadge, StatusBadge, UrgencyBadge, VehicleBadge } from '../components/StatusBadges';
+import { AnimatedProgressBar, BatteryRing, VehicleSvg } from '../components/Visuals';
 import { useCampusCharge } from '../context/CampusChargeContext';
 import { CHARGER_SPECS, VEHICLE_MODEL_PRESETS, VEHICLE_SPECS } from '../data/presets';
 import { calculateEnergyAndUrgency } from '../services/energyCalculator';
@@ -156,7 +157,7 @@ export function StudentDashboard() {
             Book a simulated charging slot in three quick steps. Estimates account for your vehicle&apos;s onboard charging limit and campus tariff.
           </p>
         </div>
-        <div className="rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-3 py-1.5 text-xs text-[var(--text-secondary)]">
+        <div className="glass-card rounded-xl px-3.5 py-2 text-xs text-[var(--text-secondary)]">
           Campus Tariff:{' '}
           <strong className="text-[var(--text-primary)] tabular-nums">
             {formatInr(plannerConfig.electricityTariffInr, 2)}/kWh
@@ -176,14 +177,13 @@ export function StudentDashboard() {
       )}
 
       {/* Guided 3-Step Booking Panel */}
-      <section className="rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-5 sm:p-7">
+      <section className="glass-card animate-stagger stagger-1 rounded-2xl p-5 sm:p-7">
         <div className="flex flex-col gap-4 border-b border-[var(--border-subtle)] pb-5 sm:flex-row sm:items-center sm:justify-between">
           <h2 id={formHeadingId} className="text-base font-semibold">
             Guided Slot Booking
           </h2>
 
-          {/* Step Selector Pills */}
-          <nav aria-label="Booking Steps" className="grid grid-cols-3 gap-1.5 rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-page)] p-1">
+          <nav aria-label="Booking Steps" className="grid grid-cols-3 gap-1.5 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-elevated)]/65 p-1">
             {(
               [
                 { step: 1, title: '1. Select Vehicle' },
@@ -198,9 +198,9 @@ export function StudentDashboard() {
                   type="button"
                   aria-current={active ? 'step' : undefined}
                   onClick={() => setBookingStep(step)}
-                  className={`min-h-9 rounded-md px-2.5 py-1.5 text-xs font-medium transition-colors ${
+                  className={`min-h-9 rounded-lg px-2.5 py-1.5 text-xs font-medium transition-all ${
                     active
-                      ? 'bg-[var(--accent)] text-[var(--accent-contrast)]'
+                      ? 'bg-[#065f46] text-white shadow-xs dark:bg-[#059669]'
                       : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)]'
                   }`}
                 >
@@ -216,7 +216,7 @@ export function StudentDashboard() {
             ref={errorSummaryRef}
             tabIndex={-1}
             role="alert"
-            className="mt-5 rounded-lg border border-rose-300 bg-rose-50 p-4 text-sm text-rose-900 dark:border-rose-900 dark:bg-rose-950/40 dark:text-rose-100"
+            className="mt-5 rounded-xl border border-rose-300 bg-rose-50 p-4 text-sm text-rose-900 dark:border-rose-900 dark:bg-rose-950/40 dark:text-rose-100"
           >
             <div className="flex items-center gap-2 font-semibold">
               <AlertCircle className="h-4 w-4 shrink-0" aria-hidden="true" />
@@ -249,7 +249,7 @@ export function StudentDashboard() {
               <span className="block text-xs font-medium text-[var(--text-secondary)]">
                 Quick Indian EV Presets (Optional)
               </span>
-              <div className="mt-2 grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
+              <div className="mt-2 grid gap-2.5 sm:grid-cols-2 lg:grid-cols-3">
                 {VEHICLE_MODEL_PRESETS.map((preset) => {
                   const active = selectedPresetId === preset.id;
                   return (
@@ -258,15 +258,20 @@ export function StudentDashboard() {
                       type="button"
                       aria-pressed={active}
                       onClick={() => handleSelectModelPreset(preset.id)}
-                      className={`min-h-11 rounded-lg border px-3 py-2 text-left transition-colors ${
+                      className={`flex min-h-12 items-center gap-3 rounded-xl border px-3.5 py-2.5 text-left transition-all ${
                         active
-                          ? 'border-[var(--accent)] bg-[var(--accent-soft)]'
-                          : 'border-[var(--border-subtle)] bg-[var(--bg-page)] hover:bg-[var(--bg-elevated)]'
+                          ? 'border-[var(--accent)] bg-[var(--accent-soft)] shadow-xs'
+                          : 'border-[var(--border-subtle)] bg-[var(--bg-surface-solid)] hover:bg-[var(--bg-elevated)]'
                       }`}
                     >
-                      <div className="text-xs font-semibold">{preset.name}</div>
-                      <div className="mt-0.5 text-[11px] text-[var(--text-secondary)] tabular-nums">
-                        {preset.vehicleType === 'car' ? 'Car' : preset.vehicleType === 'bike' ? 'Bike' : 'Scooter'} · Max draw {preset.maxVehicleChargeKw} kW
+                      <span className="shrink-0 text-[var(--accent)]">
+                        <VehicleSvg type={preset.vehicleType} className="h-6 w-8" />
+                      </span>
+                      <div className="min-w-0">
+                        <div className="truncate text-xs font-semibold">{preset.name}</div>
+                        <div className="mt-0.5 text-[11px] text-[var(--text-secondary)] tabular-nums">
+                          Max draw {preset.maxVehicleChargeKw} kW
+                        </div>
                       </div>
                     </button>
                   );
@@ -285,10 +290,10 @@ export function StudentDashboard() {
                   return (
                     <label
                       key={type}
-                      className={`flex min-h-11 cursor-pointer items-center gap-2.5 rounded-lg border px-3 py-2.5 ${
+                      className={`flex min-h-11 cursor-pointer items-center gap-2.5 rounded-xl border px-3 py-2.5 transition-colors ${
                         selected
                           ? 'border-[var(--accent)] bg-[var(--accent-soft)]'
-                          : 'border-[var(--border-subtle)] bg-[var(--bg-page)] hover:bg-[var(--bg-elevated)]'
+                          : 'border-[var(--border-subtle)] bg-[var(--bg-surface-solid)] hover:bg-[var(--bg-elevated)]'
                       }`}
                     >
                       <input
@@ -297,7 +302,7 @@ export function StudentDashboard() {
                         value={type}
                         checked={selected}
                         onChange={() => handleVehicleTypeChange(type)}
-                        className="h-4 w-4 accent-[#245c46]"
+                        className="h-4 w-4 accent-[#065f46]"
                       />
                       <div>
                         <span className="block text-xs font-semibold">{spec.label}</span>
@@ -318,7 +323,7 @@ export function StudentDashboard() {
                 aria-expanded={showAdvanced}
                 aria-controls={advancedPanelId}
                 onClick={() => setShowAdvanced((p) => !p)}
-                className="flex min-h-10 w-full items-center justify-between rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-page)] px-3.5 py-2 text-xs font-medium hover:bg-[var(--bg-elevated)]"
+                className="flex min-h-10 w-full items-center justify-between rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface-solid)] px-3.5 py-2 text-xs font-medium hover:bg-[var(--bg-elevated)]"
               >
                 <span>Advanced Settings (Battery Capacity, Vehicle Power Limit &amp; Charger Type)</span>
                 {showAdvanced ? (
@@ -352,7 +357,7 @@ export function StudentDashboard() {
                           setSelectedPresetId('custom');
                           setForm((p) => ({ ...p, batteryCapacityKwh: Number(e.target.value) }));
                         }}
-                        className="mt-1 min-h-10 w-full rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-page)] px-3 py-2 text-sm tabular-nums"
+                        className="mt-1 min-h-10 w-full rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface-solid)] px-3 py-2 text-sm tabular-nums"
                       />
                       {visibleError('batteryCapacityKwh') && (
                         <p id="req-cap-err" className="mt-1 text-xs text-rose-600 dark:text-rose-400">
@@ -385,7 +390,7 @@ export function StudentDashboard() {
                           setSelectedPresetId('custom');
                           setForm((p) => ({ ...p, maxVehicleChargeKw: Number(e.target.value) }));
                         }}
-                        className="mt-1 min-h-10 w-full rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-page)] px-3 py-2 text-sm tabular-nums"
+                        className="mt-1 min-h-10 w-full rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface-solid)] px-3 py-2 text-sm tabular-nums"
                       />
                       {visibleError('maxVehicleChargeKw') && (
                         <p id="req-kw-err" className="mt-1 text-xs text-rose-600 dark:text-rose-400">
@@ -405,10 +410,10 @@ export function StudentDashboard() {
                         return (
                           <label
                             key={chargerType}
-                            className={`flex min-h-11 cursor-pointer items-start gap-2 rounded-lg border p-2.5 text-xs ${
+                            className={`flex min-h-11 cursor-pointer items-start gap-2 rounded-xl border p-2.5 text-xs ${
                               selected
                                 ? 'border-[var(--accent)] bg-[var(--accent-soft)]'
-                                : 'border-[var(--border-subtle)] bg-[var(--bg-page)]'
+                                : 'border-[var(--border-subtle)] bg-[var(--bg-surface-solid)]'
                             }`}
                           >
                             <input
@@ -420,7 +425,7 @@ export function StudentDashboard() {
                                 setTouched((p) => ({ ...p, preferredChargerType: true }));
                                 setForm((p) => ({ ...p, preferredChargerType: chargerType }));
                               }}
-                              className="mt-0.5 h-4 w-4 accent-[#245c46]"
+                              className="mt-0.5 h-4 w-4 accent-[#065f46]"
                             />
                             <div>
                               <span className="block font-semibold">{spec.label}</span>
@@ -461,7 +466,7 @@ export function StudentDashboard() {
               <button
                 type="button"
                 onClick={() => setBookingStep(2)}
-                className="min-h-10 rounded-lg bg-[var(--accent)] px-4 py-2 text-xs font-medium text-[var(--accent-contrast)] hover:bg-[var(--accent-hover)]"
+                className="min-h-10 rounded-xl bg-[#065f46] px-4 py-2 text-xs font-medium text-white hover:bg-[#044e3a] dark:bg-[#059669]"
               >
                 Continue to Requirements
               </button>
@@ -496,7 +501,7 @@ export function StudentDashboard() {
                   aria-invalid={visibleError('vehicleLabel') ? 'true' : undefined}
                   onBlur={() => setTouched((p) => ({ ...p, vehicleLabel: true }))}
                   onChange={(e) => setForm((p) => ({ ...p, vehicleLabel: e.target.value }))}
-                  className="mt-1 min-h-11 w-full rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-page)] px-3 py-2 text-sm"
+                  className="mt-1 min-h-11 w-full rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface-solid)] px-3 py-2 text-sm"
                 />
                 {visibleError('vehicleLabel') && (
                   <p id="req-label-err" className="mt-1 text-xs text-rose-600 dark:text-rose-400">
@@ -525,7 +530,7 @@ export function StudentDashboard() {
                   onChange={(e) =>
                     setForm((p) => ({ ...p, currentBatteryPct: Number(e.target.value) }))
                   }
-                  className="mt-1 min-h-11 w-full rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-page)] px-3 py-2 text-sm tabular-nums"
+                  className="mt-1 min-h-11 w-full rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface-solid)] px-3 py-2 text-sm tabular-nums"
                 />
                 {visibleError('currentBatteryPct') && (
                   <p id="req-soc-err" className="mt-1 text-xs text-rose-600 dark:text-rose-400">
@@ -557,7 +562,7 @@ export function StudentDashboard() {
                   onChange={(e) =>
                     setForm((p) => ({ ...p, estimatedRemainingRangeKm: Number(e.target.value) }))
                   }
-                  className="mt-1 min-h-11 w-full rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-page)] px-3 py-2 text-sm tabular-nums"
+                  className="mt-1 min-h-11 w-full rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface-solid)] px-3 py-2 text-sm tabular-nums"
                 />
                 {visibleError('estimatedRemainingRangeKm') && (
                   <p id="req-range-err" className="mt-1 text-xs text-rose-600 dark:text-rose-400">
@@ -587,7 +592,7 @@ export function StudentDashboard() {
                   onChange={(e) =>
                     setForm((p) => ({ ...p, returnJourneyDistanceKm: Number(e.target.value) }))
                   }
-                  className="mt-1 min-h-11 w-full rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-page)] px-3 py-2 text-sm tabular-nums"
+                  className="mt-1 min-h-11 w-full rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface-solid)] px-3 py-2 text-sm tabular-nums"
                 />
                 {visibleError('returnJourneyDistanceKm') && (
                   <p id="req-return-err" className="mt-1 text-xs text-rose-600 dark:text-rose-400">
@@ -612,7 +617,7 @@ export function StudentDashboard() {
                   aria-describedby="req-arrival-err"
                   onBlur={() => setTouched((p) => ({ ...p, arrivalTime: true }))}
                   onChange={(e) => setForm((p) => ({ ...p, arrivalTime: e.target.value }))}
-                  className="mt-1 min-h-11 w-full rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-page)] px-3 py-2 text-sm tabular-nums"
+                  className="mt-1 min-h-11 w-full rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface-solid)] px-3 py-2 text-sm tabular-nums"
                 />
                 {visibleError('arrivalTime') && (
                   <p id="req-arrival-err" className="mt-1 text-xs text-rose-600 dark:text-rose-400">
@@ -635,7 +640,7 @@ export function StudentDashboard() {
                   aria-describedby="req-dep-err"
                   onBlur={() => setTouched((p) => ({ ...p, departureTime: true }))}
                   onChange={(e) => setForm((p) => ({ ...p, departureTime: e.target.value }))}
-                  className="mt-1 min-h-11 w-full rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-page)] px-3 py-2 text-sm tabular-nums"
+                  className="mt-1 min-h-11 w-full rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface-solid)] px-3 py-2 text-sm tabular-nums"
                 />
                 {visibleError('departureTime') && (
                   <p id="req-dep-err" className="mt-1 text-xs text-rose-600 dark:text-rose-400">
@@ -649,21 +654,21 @@ export function StudentDashboard() {
               <button
                 type="button"
                 onClick={() => setBookingStep(1)}
-                className="min-h-10 rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-page)] px-4 py-2 text-xs font-medium hover:bg-[var(--bg-elevated)]"
+                className="min-h-10 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface-solid)] px-4 py-2 text-xs font-medium hover:bg-[var(--bg-elevated)]"
               >
                 Back
               </button>
               <button
                 type="button"
                 onClick={() => setBookingStep(3)}
-                className="min-h-10 rounded-lg bg-[var(--accent)] px-4 py-2 text-xs font-medium text-[var(--accent-contrast)] hover:bg-[var(--accent-hover)]"
+                className="min-h-10 rounded-xl bg-[#065f46] px-4 py-2 text-xs font-medium text-white hover:bg-[#044e3a] dark:bg-[#059669]"
               >
                 Review &amp; Request Slot
               </button>
             </div>
           </div>
 
-          {/* STEP 3: Review and Request Slot */}
+          {/* STEP 3: Review and Request Slot (with Animated Battery Ring) */}
           <div hidden={bookingStep !== 3} className="space-y-5">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <div>
@@ -675,57 +680,72 @@ export function StudentDashboard() {
               <UrgencyBadge level={liveEstimate.urgencyLevel} score={liveEstimate.urgencyScore} />
             </div>
 
-            <dl className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-              <div className="rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-page)] p-3.5">
-                <dt className="text-xs text-[var(--text-secondary)]">Required Energy</dt>
-                <dd className="mt-1 text-xl font-semibold tabular-nums">
-                  {liveEstimate.energyRequiredKwh} kWh
-                </dd>
-                <div className="text-[11px] text-[var(--text-secondary)] tabular-nums">
-                  Net {liveEstimate.batteryEnergyNeededKwh} kWh → {liveEstimate.targetBatteryPct}%
+            <div className="grid gap-5 lg:grid-cols-12 lg:items-center">
+              <div className="lg:col-span-4 flex flex-col items-center justify-center rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface-solid)] p-5 text-center">
+                <BatteryRing
+                  percent={liveEstimate.targetBatteryPct}
+                  size={140}
+                  strokeWidth={11}
+                  showBoltTop
+                  isActive
+                />
+                <div className="mt-2 text-xs font-medium text-[var(--text-secondary)] tabular-nums">
+                  Target Battery ({form.currentBatteryPct || 0}% → {liveEstimate.targetBatteryPct}%)
                 </div>
               </div>
 
-              <div className="rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-page)] p-3.5">
-                <dt className="text-xs text-[var(--text-secondary)]">Estimated Charging Time</dt>
-                <dd className="mt-1 text-xl font-semibold tabular-nums">
-                  {liveEstimate.estimatedDurationMin} min
-                </dd>
-                <div className="text-[11px] text-[var(--text-secondary)] tabular-nums">
-                  Effective draw {liveEstimate.effectivePowerKw} kW
+              <dl className="lg:col-span-8 grid gap-3 sm:grid-cols-2">
+                <div className="rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface-solid)] p-3.5">
+                  <dt className="text-xs text-[var(--text-secondary)]">Required Energy</dt>
+                  <dd className="mt-1 text-xl font-semibold tabular-nums">
+                    {liveEstimate.energyRequiredKwh} kWh
+                  </dd>
+                  <div className="text-[11px] text-[var(--text-secondary)] tabular-nums">
+                    Net {liveEstimate.batteryEnergyNeededKwh} kWh added
+                  </div>
                 </div>
-              </div>
 
-              <div className="rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-page)] p-3.5">
-                <dt className="text-xs text-[var(--text-secondary)]">Estimated Electricity Cost</dt>
-                <dd className="mt-1 text-xl font-semibold tabular-nums">
-                  {formatInr(liveEstimate.estimatedCostInr, 2)}
-                </dd>
-                <div className="text-[11px] text-[var(--text-secondary)] tabular-nums">
-                  @ {formatInr(plannerConfig.electricityTariffInr, 2)}/kWh
+                <div className="rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface-solid)] p-3.5">
+                  <dt className="text-xs text-[var(--text-secondary)]">Estimated Charging Time</dt>
+                  <dd className="mt-1 text-xl font-semibold tabular-nums">
+                    {liveEstimate.estimatedDurationMin} min
+                  </dd>
+                  <div className="text-[11px] text-[var(--text-secondary)] tabular-nums">
+                    Effective draw {liveEstimate.effectivePowerKw} kW
+                  </div>
                 </div>
-              </div>
 
-              <div className="rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-page)] p-3.5">
-                <dt className="text-xs text-[var(--text-secondary)]">Return Range Margin</dt>
-                <dd
-                  className={`mt-1 text-xl font-semibold tabular-nums ${
-                    liveEstimate.rangeDeficitKm > 0
-                      ? 'text-rose-600 dark:text-rose-400'
-                      : 'text-[var(--accent)]'
-                  }`}
-                >
-                  {liveEstimate.rangeDeficitKm > 0
-                    ? `-${liveEstimate.rangeDeficitKm} km short`
-                    : 'Covered'}
-                </dd>
-                <div className="text-[11px] text-[var(--text-secondary)] tabular-nums">
-                  Stay: {form.arrivalTime}–{form.departureTime}
+                <div className="rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface-solid)] p-3.5">
+                  <dt className="text-xs text-[var(--text-secondary)]">Estimated Electricity Cost</dt>
+                  <dd className="mt-1 text-xl font-semibold tabular-nums">
+                    {formatInr(liveEstimate.estimatedCostInr, 2)}
+                  </dd>
+                  <div className="text-[11px] text-[var(--text-secondary)] tabular-nums">
+                    @ {formatInr(plannerConfig.electricityTariffInr, 2)}/kWh
+                  </div>
                 </div>
-              </div>
-            </dl>
 
-            <div className="rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-page)] p-3.5 text-xs leading-relaxed text-[var(--text-secondary)]">
+                <div className="rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface-solid)] p-3.5">
+                  <dt className="text-xs text-[var(--text-secondary)]">Return Range Margin</dt>
+                  <dd
+                    className={`mt-1 text-xl font-semibold tabular-nums ${
+                      liveEstimate.rangeDeficitKm > 0
+                        ? 'text-rose-600 dark:text-rose-400'
+                        : 'text-[var(--accent)]'
+                    }`}
+                  >
+                    {liveEstimate.rangeDeficitKm > 0
+                      ? `-${liveEstimate.rangeDeficitKm} km short`
+                      : 'Covered'}
+                  </dd>
+                  <div className="text-[11px] text-[var(--text-secondary)] tabular-nums">
+                    Stay: {form.arrivalTime}–{form.departureTime}
+                  </div>
+                </div>
+              </dl>
+            </div>
+
+            <div className="rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface-solid)] p-3.5 text-xs leading-relaxed text-[var(--text-secondary)]">
               <strong className="text-[var(--text-primary)]">Urgency explanation:</strong>{' '}
               {liveEstimate.urgencyExplanation}
             </div>
@@ -740,13 +760,13 @@ export function StudentDashboard() {
               <button
                 type="button"
                 onClick={() => setBookingStep(2)}
-                className="min-h-10 rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-page)] px-4 py-2 text-xs font-medium hover:bg-[var(--bg-elevated)]"
+                className="min-h-10 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface-solid)] px-4 py-2 text-xs font-medium hover:bg-[var(--bg-elevated)]"
               >
                 Back to Requirements
               </button>
               <button
                 type="submit"
-                className="min-h-11 rounded-lg bg-[var(--accent)] px-5 py-2.5 text-sm font-medium text-[var(--accent-contrast)] hover:bg-[var(--accent-hover)]"
+                className="min-h-11 rounded-xl bg-[#065f46] px-5 py-2.5 text-sm font-medium text-white hover:bg-[#044e3a] dark:bg-[#059669]"
               >
                 Request Simulated Charging Slot
               </button>
@@ -756,7 +776,7 @@ export function StudentDashboard() {
       </section>
 
       {/* Slot Assignments & History */}
-      <section className="rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-5 sm:p-6">
+      <section className="glass-card animate-stagger stagger-2 rounded-2xl p-5 sm:p-6">
         <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
           <div>
             <h2 className="text-base font-semibold">
@@ -767,7 +787,7 @@ export function StudentDashboard() {
             </p>
           </div>
 
-          <div className="flex flex-wrap gap-1 rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-page)] p-1">
+          <div className="flex flex-wrap gap-1 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-elevated)]/65 p-1">
             {(
               [
                 { id: 'all', label: 'All' },
@@ -780,9 +800,9 @@ export function StudentDashboard() {
                 type="button"
                 aria-pressed={historyFilter === tab.id}
                 onClick={() => setHistoryFilter(tab.id)}
-                className={`min-h-8 rounded-md px-3 py-1 text-xs font-medium transition-colors ${
+                className={`min-h-8 rounded-lg px-3 py-1 text-xs font-medium transition-colors ${
                   historyFilter === tab.id
-                    ? 'bg-[var(--accent)] text-[var(--accent-contrast)]'
+                    ? 'bg-[#065f46] text-white dark:bg-[#059669]'
                     : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)]'
                 }`}
               >
@@ -793,21 +813,27 @@ export function StudentDashboard() {
         </div>
 
         {filteredRequests.length === 0 ? (
-          <div className="mt-6 rounded-lg border border-dashed border-[var(--border-subtle)] p-8 text-center text-sm text-[var(--text-secondary)]">
+          <div className="mt-6 rounded-xl border border-dashed border-[var(--border-subtle)] p-8 text-center text-sm text-[var(--text-secondary)]">
             No requests match this filter.
           </div>
         ) : (
-          <div className="mt-4 divide-y divide-[var(--border-subtle)] rounded-lg border border-[var(--border-subtle)]">
+          <div className="mt-4 space-y-3">
             {filteredRequests.map((req) => {
               const canCancel =
                 req.status === 'pending' ||
                 req.status === 'scheduled' ||
                 req.status === 'unfulfillable';
               return (
-                <article key={req.id} className="p-4">
+                <article
+                  key={req.id}
+                  className="hover-lift rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface-solid)] p-4"
+                >
                   <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
-                    <div className="space-y-1.5">
+                    <div className="space-y-2 flex-1">
                       <div className="flex flex-wrap items-center gap-2">
+                        <span className="text-[var(--accent)]">
+                          <VehicleSvg type={req.vehicleType} className="h-4 w-6" />
+                        </span>
                         <span className="font-mono text-xs font-semibold text-[var(--accent)]">
                           {req.requestCode}
                         </span>
@@ -826,30 +852,40 @@ export function StudentDashboard() {
                         )}
                       </div>
 
+                      <div className="max-w-md space-y-1">
+                        <div className="flex justify-between text-[11px] text-[var(--text-secondary)] tabular-nums">
+                          <span>Battery: {req.currentBatteryPct}% → {req.calculated.targetBatteryPct}%</span>
+                          <span>{req.calculated.energyRequiredKwh} kWh</span>
+                        </div>
+                        <AnimatedProgressBar
+                          percent={req.currentBatteryPct}
+                          tone={req.currentBatteryPct < 20 ? 'rose' : 'emerald'}
+                          heightClass="h-1.5"
+                        />
+                      </div>
+
                       <div className="flex flex-wrap gap-x-4 gap-y-1 text-xs text-[var(--text-secondary)] tabular-nums">
-                        <span>Battery: {req.currentBatteryPct}% ({req.estimatedRemainingRangeKm} km)</span>
-                        <span>Return: {req.returnJourneyDistanceKm} km</span>
+                        <span>Range: {req.estimatedRemainingRangeKm} km / Return {req.returnJourneyDistanceKm} km</span>
                         <span>Window: {req.arrivalTime}–{req.departureTime}</span>
-                        <span>Required: {req.calculated.energyRequiredKwh} kWh</span>
                         <span>Est. Time: {req.calculated.estimatedDurationMin} min @ {req.calculated.effectivePowerKw} kW</span>
                         <span>Cost: {formatInr(req.calculated.estimatedCostInr, 2)}</span>
                         <span>Wait: {req.waitingMinutes}m</span>
                       </div>
 
                       {req.status === 'scheduled' && req.assignedChargerName && (
-                        <div className="rounded-lg border border-[var(--accent-border)] bg-[var(--accent-soft)] px-3 py-2 text-xs">
+                        <div className="rounded-xl border border-[var(--accent-border)] bg-[var(--accent-soft)] px-3 py-2 text-xs">
                           <strong>Assigned Slot:</strong> {req.assignedChargerName} ·{' '}
                           <span className="font-semibold tabular-nums">
                             {req.scheduledStartTime}–{req.scheduledEndTime}
                           </span>
-                          <span className="block text-[11px] text-[var(--text-secondary)] mt-0.5">
+                          <span className="mt-0.5 block text-[11px] text-[var(--text-secondary)]">
                             {req.allocationExplanation}
                           </span>
                         </div>
                       )}
 
                       {req.status === 'unfulfillable' && (
-                        <div className="space-y-1 rounded-lg border border-rose-300 bg-rose-50 px-3 py-2 text-xs text-rose-900 dark:border-rose-900 dark:bg-rose-950/40 dark:text-rose-100">
+                        <div className="space-y-1 rounded-xl border border-rose-300 bg-rose-50 px-3 py-2 text-xs text-rose-900 dark:border-rose-900 dark:bg-rose-950/40 dark:text-rose-100">
                           <div>{req.unfulfillableReason}</div>
                           {req.suggestedAlternative && (
                             <div>
@@ -868,7 +904,7 @@ export function StudentDashboard() {
                           setStatusMessage(`Cancelled request ${req.requestCode}.`);
                         }}
                         aria-label={`Cancel request ${req.requestCode} for ${req.vehicleLabel}`}
-                        className="inline-flex min-h-9 shrink-0 items-center gap-1.5 rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-page)] px-3 py-1.5 text-xs font-medium text-[var(--text-primary)] hover:border-rose-400 hover:text-rose-600 dark:hover:text-rose-400"
+                        className="inline-flex min-h-9 shrink-0 items-center gap-1.5 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-elevated)]/60 px-3 py-1.5 text-xs font-medium text-[var(--text-primary)] hover:border-rose-400 hover:text-rose-600 dark:hover:text-rose-400"
                       >
                         <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
                         <span>Cancel</span>

@@ -20,12 +20,13 @@ import {
   YAxis,
 } from 'recharts';
 import { StatusBadge, UrgencyBadge, VehicleBadge } from '../components/StatusBadges';
+import { AnimatedProgressBar, useCountUp, VehicleSvg } from '../components/Visuals';
 import { useCampusCharge } from '../context/CampusChargeContext';
 import { VEHICLE_SPECS } from '../data/presets';
 import { formatInr, roundTo } from '../services/timeUtils';
 import type { RequestStatus } from '../types/campusCharge';
 
-const VEHICLE_BAR_COLORS = ['#245c46', '#71717a', '#3f3f46'];
+const VEHICLE_BAR_COLORS = ['#00b875', '#065f46', '#6ee7b7'];
 
 export function AdminDashboard() {
   const {
@@ -81,6 +82,10 @@ export function AdminDashboard() {
     [chargers]
   );
 
+  const activeCountAnim = useCountUp(activeQueueRequests.length, 0);
+  const peakLoadAnim = useCountUp(peakScheduledKw, 1);
+  const queueCostAnim = useCountUp(estimatedQueueCostInr, 0);
+
   const vehicleDistribution = useMemo(() => {
     const counts = { scooter: 0, bike: 0, car: 0 };
     const kwh = { scooter: 0, bike: 0, car: 0 };
@@ -121,7 +126,7 @@ export function AdminDashboard() {
   }, [requests, searchQuery, statusFilter]);
 
   return (
-    <div className="space-y-8">
+    <div className="space-y-7">
       <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
         <div>
           <h1 className="text-2xl font-semibold tracking-tight sm:text-3xl">
@@ -136,7 +141,7 @@ export function AdminDashboard() {
           <button
             type="button"
             onClick={() => setCurrentPage('planner')}
-            className="inline-flex min-h-10 items-center gap-2 rounded-lg bg-[var(--accent)] px-4 py-2 text-xs font-medium text-[var(--accent-contrast)] hover:bg-[var(--accent-hover)]"
+            className="inline-flex min-h-10 items-center gap-2 rounded-xl bg-[#065f46] px-4 py-2 text-xs font-medium text-white hover:bg-[#044e3a] dark:bg-[#059669]"
           >
             <Sliders className="h-3.5 w-3.5" aria-hidden="true" />
             <span>Infrastructure Planner</span>
@@ -144,7 +149,7 @@ export function AdminDashboard() {
           <button
             type="button"
             onClick={() => setCurrentPage('allocation')}
-            className="inline-flex min-h-10 items-center gap-2 rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-4 py-2 text-xs font-medium hover:bg-[var(--bg-elevated)]"
+            className="inline-flex min-h-10 items-center gap-2 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface-solid)] px-4 py-2 text-xs font-medium hover:bg-[var(--bg-elevated)]"
           >
             <span>Allocation Timeline</span>
             <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
@@ -152,25 +157,25 @@ export function AdminDashboard() {
         </div>
       </div>
 
-      {/* Operational KPI Hierarchy */}
+      {/* Bento KPI Row */}
       <section aria-label="Operational Summary" className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
-        <div className="rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-5">
-          <div className="text-xs font-medium text-[var(--text-secondary)]">
+        <div className="bento-hero-card animate-stagger stagger-1 rounded-2xl p-5">
+          <div className="text-xs font-medium text-emerald-100/85">
             Active Charging Requests
           </div>
-          <div className="mt-2 text-2xl font-semibold tabular-nums">
-            {activeQueueRequests.length} Active
+          <div className="mt-2 text-3xl font-bold tabular-nums text-white">
+            {activeCountAnim} Active
           </div>
-          <div className="mt-1 text-xs text-[var(--text-secondary)] tabular-nums">
+          <div className="mt-1 text-xs text-emerald-100/85 tabular-nums">
             {allocationResult.scheduledCount} assigned · {allocationResult.unfulfillableCount} unfulfillable
           </div>
         </div>
 
-        <div className="rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-5">
+        <div className="glass-card hover-lift animate-stagger stagger-2 rounded-2xl p-5">
           <div className="text-xs font-medium text-[var(--text-secondary)]">
             Available Charging Points (Sim)
           </div>
-          <div className="mt-2 text-2xl font-semibold tabular-nums">
+          <div className="mt-2 text-3xl font-bold tabular-nums">
             {activeBaysCount} / {chargers.length} Online
           </div>
           <div className="mt-1 text-xs text-[var(--text-secondary)] tabular-nums">
@@ -178,12 +183,12 @@ export function AdminDashboard() {
           </div>
         </div>
 
-        <div className="rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-5">
+        <div className="glass-card hover-lift animate-stagger stagger-3 rounded-2xl p-5">
           <div className="text-xs font-medium text-[var(--text-secondary)]">
             Scheduled Electrical Load
           </div>
-          <div className="mt-2 text-2xl font-semibold tabular-nums">
-            {peakScheduledKw} kW{' '}
+          <div className="mt-2 text-3xl font-bold tabular-nums">
+            {peakLoadAnim} kW{' '}
             <span className="text-sm font-normal text-[var(--text-secondary)]">
               / {plannerConfig.availableCapacityKw} kW
             </span>
@@ -193,12 +198,12 @@ export function AdminDashboard() {
           </div>
         </div>
 
-        <div className="rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-5">
+        <div className="glass-card hover-lift animate-stagger stagger-4 rounded-2xl p-5">
           <div className="text-xs font-medium text-[var(--text-secondary)]">
             Est. Electricity Expenditure
           </div>
-          <div className="mt-2 text-2xl font-semibold tabular-nums">
-            {formatInr(estimatedQueueCostInr)}{' '}
+          <div className="mt-2 text-3xl font-bold tabular-nums">
+            ₹{queueCostAnim}{' '}
             <span className="text-xs font-normal text-[var(--text-secondary)]">queue</span>
           </div>
           <div className="mt-1 text-xs text-[var(--text-secondary)] tabular-nums">
@@ -207,9 +212,9 @@ export function AdminDashboard() {
         </div>
       </section>
 
-      {/* Minimal Operational Charts */}
+      {/* Bento Charts Row */}
       <section className="grid gap-6 lg:grid-cols-12">
-        <div className="lg:col-span-7 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-5">
+        <div className="lg:col-span-7 glass-card hover-lift rounded-2xl p-5">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <div>
               <h2 className="text-base font-semibold">Scheduled Load vs. Electrical Capacity</h2>
@@ -217,7 +222,7 @@ export function AdminDashboard() {
                 Simulated hourly peak kW across {plannerConfig.operatingStartHour}:00–{plannerConfig.operatingEndHour}:00
               </p>
             </div>
-            <span className="text-xs font-medium text-[var(--text-secondary)] tabular-nums">
+            <span className="rounded-full border border-[var(--border-subtle)] bg-[var(--bg-elevated)]/70 px-2.5 py-0.5 text-xs font-medium text-[var(--text-secondary)] tabular-nums">
               Limit: {plannerConfig.availableCapacityKw} kW
             </span>
           </div>
@@ -228,15 +233,15 @@ export function AdminDashboard() {
                 data={allocationResult.hourlyLoad}
                 margin={{ top: 10, right: 16, left: 0, bottom: 0 }}
               >
-                <CartesianGrid strokeDasharray="3 3" stroke="rgba(113,113,122,0.2)" />
-                <XAxis dataKey="hourLabel" tick={{ fontSize: 12 }} />
-                <YAxis tick={{ fontSize: 12 }} unit=" kW" />
+                <CartesianGrid strokeDasharray="3 3" stroke="rgba(16,185,129,0.14)" />
+                <XAxis dataKey="hourLabel" tick={{ fill: 'var(--text-secondary)', fontSize: 12 }} />
+                <YAxis tick={{ fill: 'var(--text-secondary)', fontSize: 12 }} unit=" kW" />
                 <Tooltip
                   contentStyle={{
-                    backgroundColor: 'var(--bg-surface)',
+                    backgroundColor: 'var(--bg-surface-solid)',
                     borderColor: 'var(--border-subtle)',
                     color: 'var(--text-primary)',
-                    borderRadius: '0.5rem',
+                    borderRadius: '0.75rem',
                   }}
                   labelStyle={{ color: 'var(--text-primary)', fontWeight: 600 }}
                   itemStyle={{ color: 'var(--text-primary)' }}
@@ -256,17 +261,17 @@ export function AdminDashboard() {
                 <Area
                   type="monotone"
                   dataKey="scheduledPowerKw"
-                  stroke="#245c46"
-                  fill="#245c46"
-                  fillOpacity={0.14}
-                  strokeWidth={2}
+                  stroke="#00b875"
+                  fill="#00b875"
+                  fillOpacity={0.18}
+                  strokeWidth={2.5}
                 />
               </AreaChart>
             </ResponsiveContainer>
           </div>
         </div>
 
-        <div className="lg:col-span-5 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-5">
+        <div className="lg:col-span-5 glass-card hover-lift rounded-2xl p-5">
           <h2 className="text-base font-semibold">Charging Demand by Vehicle Type</h2>
           <p className="text-xs text-[var(--text-secondary)]">
             Simulated demand distribution ({totalDemandKwh} kWh total across {nonCancelledRequests.length} requests)
@@ -278,21 +283,21 @@ export function AdminDashboard() {
                 data={vehicleDistribution}
                 margin={{ top: 10, right: 10, left: -16, bottom: 0 }}
               >
-                <CartesianGrid strokeDasharray="3 3" stroke="rgba(113,113,122,0.2)" />
-                <XAxis dataKey="name" tick={{ fontSize: 12 }} />
-                <YAxis allowDecimals={false} tick={{ fontSize: 12 }} />
+                <CartesianGrid strokeDasharray="3 3" stroke="rgba(16,185,129,0.14)" />
+                <XAxis dataKey="name" tick={{ fill: 'var(--text-secondary)', fontSize: 12 }} />
+                <YAxis allowDecimals={false} tick={{ fill: 'var(--text-secondary)', fontSize: 12 }} />
                 <Tooltip
                   contentStyle={{
-                    backgroundColor: 'var(--bg-surface)',
+                    backgroundColor: 'var(--bg-surface-solid)',
                     borderColor: 'var(--border-subtle)',
                     color: 'var(--text-primary)',
-                    borderRadius: '0.5rem',
+                    borderRadius: '0.75rem',
                   }}
                   labelStyle={{ color: 'var(--text-primary)', fontWeight: 600 }}
                   itemStyle={{ color: 'var(--text-primary)' }}
                   formatter={(val) => [`${val} requests`, 'Requests']}
                 />
-                <Bar dataKey="count" radius={[4, 4, 0, 0]}>
+                <Bar dataKey="count" radius={[8, 8, 0, 0]}>
                   {vehicleDistribution.map((entry, idx) => (
                     <Cell key={entry.name} fill={VEHICLE_BAR_COLORS[idx % VEHICLE_BAR_COLORS.length]} />
                   ))}
@@ -305,7 +310,7 @@ export function AdminDashboard() {
             {vehicleDistribution.map((v) => (
               <div
                 key={v.name}
-                className="rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-page)] px-2 py-2"
+                className="rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface-solid)] px-2 py-2"
               >
                 <dt className="text-[var(--text-secondary)]">{v.name}</dt>
                 <dd className="mt-0.5 font-semibold tabular-nums">
@@ -317,8 +322,8 @@ export function AdminDashboard() {
         </div>
       </section>
 
-      {/* Simulated Bay Inventory */}
-      <section className="rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-5">
+      {/* Simulated Bay Inventory with Animated Progress Bars */}
+      <section className="glass-card rounded-2xl p-5">
         <div className="flex flex-col gap-1 sm:flex-row sm:items-center sm:justify-between">
           <div>
             <h2 className="text-base font-semibold">Simulated Charging Points</h2>
@@ -331,44 +336,69 @@ export function AdminDashboard() {
           </span>
         </div>
 
-        <div className="mt-4 grid gap-3 md:grid-cols-2">
+        <div className="mt-4 grid gap-3.5 md:grid-cols-2">
           {chargers.map((bay) => {
             const util = allocationResult.chargerUtilization.find(
               (u) => u.chargerId === bay.id
             );
+            const pct = util?.utilizationPct ?? 0;
+            const isCarBay = bay.id === 'bay-ac-car' || bay.powerKw >= 7.4;
+
             return (
               <div
                 key={bay.id}
-                className="flex flex-col gap-3 rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-page)] p-3.5 sm:flex-row sm:items-center sm:justify-between"
+                className="hover-lift rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface-solid)] p-4 space-y-3"
               >
-                <div>
-                  <div className="flex flex-wrap items-center gap-2">
-                    <span className="text-sm font-semibold">{bay.name}</span>
-                    <span className="rounded border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-1.5 py-0.5 text-[11px] font-medium tabular-nums">
-                      {bay.powerKw} kW
+                <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
+                  <div className="flex items-center gap-2.5">
+                    <span className="text-[var(--accent)]">
+                      <VehicleSvg type={isCarBay ? 'car' : 'scooter'} className="h-5 w-7" />
                     </span>
-                    <span
-                      className={`text-[11px] font-medium ${
-                        bay.isActive ? 'text-[var(--accent)]' : 'text-[var(--text-secondary)]'
-                      }`}
-                    >
-                      {bay.isActive ? 'Online (Sim)' : 'Offline (Sim)'}
-                    </span>
+                    <div>
+                      <div className="flex flex-wrap items-center gap-2">
+                        <span className="text-sm font-semibold">{bay.name}</span>
+                        <span className="rounded-full border border-[var(--border-subtle)] bg-[var(--bg-elevated)]/65 px-2 py-0.5 text-[11px] font-medium tabular-nums">
+                          {bay.powerKw} kW
+                        </span>
+                        <span
+                          className={`inline-flex items-center gap-1.5 text-[11px] font-medium ${
+                            bay.isActive ? 'text-[var(--accent)]' : 'text-[var(--text-secondary)]'
+                          }`}
+                        >
+                          {bay.isActive && (
+                            <span className="h-1.5 w-1.5 rounded-full bg-[#00b875] active-dot-glow" aria-hidden="true" />
+                          )}
+                          {bay.isActive ? 'Online (Sim)' : 'Offline (Sim)'}
+                        </span>
+                      </div>
+                      <div className="mt-0.5 text-xs text-[var(--text-secondary)] tabular-nums">
+                        {bay.location} · {util?.assignedSessions ?? 0} session(s) · {util?.energyDeliveredKwh ?? 0} kWh
+                      </div>
+                    </div>
                   </div>
-                  <div className="mt-1 text-xs text-[var(--text-secondary)] tabular-nums">
-                    {bay.location} · {util?.assignedSessions ?? 0} session(s) · {util?.utilizationPct ?? 0}% busy · {util?.energyDeliveredKwh ?? 0} kWh
-                  </div>
+
+                  <button
+                    type="button"
+                    aria-pressed={bay.isActive}
+                    onClick={() => toggleChargerActive(bay.id)}
+                    className="inline-flex min-h-9 shrink-0 items-center gap-1.5 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-elevated)]/60 px-3 py-1.5 text-xs font-medium hover:bg-[var(--bg-elevated)]"
+                  >
+                    <Power className="h-3.5 w-3.5" aria-hidden="true" />
+                    <span>{bay.isActive ? 'Set Offline' : 'Set Online'}</span>
+                  </button>
                 </div>
 
-                <button
-                  type="button"
-                  aria-pressed={bay.isActive}
-                  onClick={() => toggleChargerActive(bay.id)}
-                  className="inline-flex min-h-9 shrink-0 items-center gap-1.5 rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-3 py-1.5 text-xs font-medium hover:bg-[var(--bg-elevated)]"
-                >
-                  <Power className="h-3.5 w-3.5" aria-hidden="true" />
-                  <span>{bay.isActive ? 'Set Offline' : 'Set Online'}</span>
-                </button>
+                <div className="space-y-1">
+                  <div className="flex justify-between text-[11px] text-[var(--text-secondary)] tabular-nums">
+                    <span>Simulated utilization</span>
+                    <span className="font-semibold text-[var(--text-primary)]">{bay.isActive ? `${pct}%` : '0%'}</span>
+                  </div>
+                  <AnimatedProgressBar
+                    percent={bay.isActive ? pct : 0}
+                    tone={pct > 80 ? 'amber' : 'emerald'}
+                    heightClass="h-2"
+                  />
+                </div>
               </div>
             );
           })}
@@ -376,7 +406,7 @@ export function AdminDashboard() {
       </section>
 
       {/* Request Management Table */}
-      <section className="rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-5">
+      <section className="glass-card rounded-2xl p-5">
         <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
           <div>
             <h2 id={tableTitleId} className="text-base font-semibold">
@@ -403,7 +433,7 @@ export function AdminDashboard() {
                   placeholder="Search code or vehicle..."
                   value={searchQuery}
                   onChange={(e) => setSearchQuery(e.target.value)}
-                  className="min-h-9 rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-page)] pl-8 pr-3 text-xs"
+                  className="min-h-9 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface-solid)] pl-8 pr-3 text-xs"
                 />
               </div>
 
@@ -414,7 +444,7 @@ export function AdminDashboard() {
                 id="admin-status-filter"
                 value={statusFilter}
                 onChange={(e) => setStatusFilter(e.target.value as 'all' | RequestStatus)}
-                className="min-h-9 rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-page)] px-3 text-xs"
+                className="min-h-9 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface-solid)] px-3 text-xs"
               >
                 <option value="all">All Statuses</option>
                 <option value="scheduled">Slot Assigned</option>
@@ -430,13 +460,13 @@ export function AdminDashboard() {
           tabIndex={0}
           role="region"
           aria-labelledby={tableTitleId}
-          className="table-wrapper mt-4 rounded-lg border border-[var(--border-subtle)]"
+          className="table-wrapper mt-4 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface-solid)]"
         >
           <table className="w-full min-w-[780px] border-collapse text-left text-xs">
             <caption className="visually-hidden">
               Simulated campus charging request queue
             </caption>
-            <thead className="bg-[var(--bg-elevated)] text-[var(--text-secondary)]">
+            <thead className="bg-[var(--bg-elevated)]/70 text-[var(--text-secondary)]">
               <tr>
                 <th scope="col" className="px-3.5 py-2.5 font-medium">Request</th>
                 <th scope="col" className="px-3.5 py-2.5 font-medium">Type</th>
@@ -456,7 +486,7 @@ export function AdminDashboard() {
                 </tr>
               ) : (
                 filteredRequests.map((req) => (
-                  <tr key={req.id} className="hover:bg-[var(--bg-elevated)]/50">
+                  <tr key={req.id} className="hover:bg-[var(--bg-elevated)]/40">
                     <th scope="row" className="px-3.5 py-3 font-medium">
                       <div className="font-mono text-[var(--accent)]">{req.requestCode}</div>
                       <div className="font-semibold text-[var(--text-primary)]">{req.vehicleLabel}</div>
@@ -498,7 +528,7 @@ export function AdminDashboard() {
                             type="button"
                             onClick={() => markRequestCompleted(req.id)}
                             aria-label={`Mark ${req.requestCode} completed`}
-                            className="min-h-8 rounded-md border border-[var(--border-subtle)] bg-[var(--bg-page)] px-2.5 py-1 text-[11px] font-medium hover:bg-[var(--bg-elevated)]"
+                            className="min-h-8 rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-elevated)]/60 px-2.5 py-1 text-[11px] font-medium hover:bg-[var(--bg-elevated)]"
                           >
                             Complete
                           </button>
@@ -510,7 +540,7 @@ export function AdminDashboard() {
                             type="button"
                             onClick={() => cancelRequest(req.id)}
                             aria-label={`Cancel ${req.requestCode}`}
-                            className="inline-flex min-h-8 items-center gap-1 rounded-md border border-[var(--border-subtle)] bg-[var(--bg-page)] px-2.5 py-1 text-[11px] font-medium hover:border-rose-400 hover:text-rose-600 dark:hover:text-rose-400"
+                            className="inline-flex min-h-8 items-center gap-1 rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-elevated)]/60 px-2.5 py-1 text-[11px] font-medium hover:border-rose-400 hover:text-rose-600 dark:hover:text-rose-400"
                           >
                             <Trash2 className="h-3 w-3" aria-hidden="true" />
                             <span>Cancel</span>

@@ -32,7 +32,7 @@ export function UrgencyBadge({ level, score }: { level: UrgencyLevel; score?: nu
       Icon: Info,
     },
     low: {
-      cls: 'border-[var(--border-subtle)] bg-[var(--bg-page)] text-[var(--text-secondary)]',
+      cls: 'border-[var(--border-subtle)] bg-[var(--bg-surface-solid)] text-[var(--text-secondary)]',
       label: 'Low',
       Icon: CheckCircle2,
     },
@@ -41,7 +41,7 @@ export function UrgencyBadge({ level, score }: { level: UrgencyLevel; score?: nu
   const { cls, label, Icon } = styles[level];
   return (
     <span
-      className={`inline-flex items-center gap-1 rounded-md border px-2 py-0.5 text-[11px] font-medium ${cls}`}
+      className={`inline-flex items-center gap-1 rounded-full border px-2.5 py-0.5 text-[11px] font-medium ${cls}`}
     >
       <Icon className="h-3 w-3 shrink-0" aria-hidden="true" />
       <span>
@@ -84,9 +84,13 @@ export function StatusBadge({ status }: { status: RequestStatus }) {
   const { cls, label, Icon } = map[status];
   return (
     <span
-      className={`inline-flex items-center gap-1 rounded-md border px-2 py-0.5 text-[11px] font-medium ${cls}`}
+      className={`inline-flex items-center gap-1 rounded-full border px-2.5 py-0.5 text-[11px] font-medium ${cls}`}
     >
-      <Icon className="h-3 w-3 shrink-0" aria-hidden="true" />
+      {status === 'scheduled' ? (
+        <span className="h-1.5 w-1.5 rounded-full bg-[#00b875] active-dot-glow" aria-hidden="true" />
+      ) : (
+        <Icon className="h-3 w-3 shrink-0" aria-hidden="true" />
+      )}
       <span>{label}</span>
     </span>
   );
@@ -94,7 +98,7 @@ export function StatusBadge({ status }: { status: RequestStatus }) {
 
 export function VehicleBadge({ type }: { type: VehicleType }) {
   return (
-    <span className="inline-flex items-center rounded-md border border-[var(--border-subtle)] bg-[var(--bg-page)] px-2 py-0.5 text-[11px] font-medium text-[var(--text-secondary)]">
+    <span className="inline-flex items-center rounded-full border border-[var(--border-subtle)] bg-[var(--bg-surface-solid)] px-2.5 py-0.5 text-[11px] font-medium text-[var(--text-secondary)]">
       {VEHICLE_SPECS[type].shortLabel}
     </span>
   );
@@ -102,7 +106,7 @@ export function VehicleBadge({ type }: { type: VehicleType }) {
 
 export function ChargerBadge({ type }: { type: ChargerType }) {
   return (
-    <span className="inline-flex items-center rounded-md border border-[var(--border-subtle)] bg-[var(--bg-page)] px-2 py-0.5 text-[11px] font-medium text-[var(--text-secondary)]">
+    <span className="inline-flex items-center rounded-full border border-[var(--border-subtle)] bg-[var(--bg-surface-solid)] px-2.5 py-0.5 text-[11px] font-medium text-[var(--text-secondary)]">
       {CHARGER_SPECS[type].label}
     </span>
   );

@@ -93,25 +93,28 @@ export function Layout({ children }: { children: React.ReactNode }) {
         <button
           type="button"
           onClick={() => handleNavigate('landing')}
-          className="flex w-full items-center gap-3 rounded-lg px-2 py-2 text-left hover:bg-[var(--bg-elevated)]"
+          className="flex w-full items-center gap-3 rounded-xl px-2 py-2 text-left transition-colors hover:bg-[var(--bg-elevated)]"
         >
-          <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-[var(--accent)] text-[var(--accent-contrast)]">
-            <Zap className="h-4 w-4" aria-hidden="true" />
+          <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-gradient-to-br from-[#065f46] to-[#00b875] text-white shadow-sm">
+            <Zap className="h-4 w-4 animate-charge-pulse" aria-hidden="true" />
           </div>
           <div>
             <div className="text-sm font-semibold tracking-tight">CampusCharge</div>
             <div className="text-[11px] text-[var(--text-secondary)]">
-              Campus EV Planning
+              Green Campus EV Suite
             </div>
           </div>
         </button>
 
-        <div className="mt-4 rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-page)] px-3 py-2.5 text-[11px] leading-relaxed text-[var(--text-secondary)]">
-          <div className="font-medium text-[var(--text-primary)]">Simulation Prototype</div>
+        <div className="mt-4 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-elevated)]/65 px-3 py-2.5 text-[11px] leading-relaxed text-[var(--text-secondary)]">
+          <div className="flex items-center gap-1.5 font-semibold text-[var(--text-primary)]">
+            <span className="inline-block h-2 w-2 rounded-full bg-[#00b875] active-dot-glow" aria-hidden="true" />
+            <span>Simulation Prototype</span>
+          </div>
           Browser-local persistence only. No live hardware connections.
         </div>
 
-        <nav aria-label="Primary" className="mt-6">
+        <nav aria-label="Primary" className="mt-5">
           <ul className="space-y-1">
             {NAV_ITEMS.map(({ id, label, Icon }) => {
               const isCurrent = currentPage === id;
@@ -121,9 +124,9 @@ export function Layout({ children }: { children: React.ReactNode }) {
                     type="button"
                     aria-current={isCurrent ? 'page' : undefined}
                     onClick={() => handleNavigate(id)}
-                    className={`flex min-h-10 w-full items-center gap-2.5 rounded-lg px-3 py-2 text-left text-sm transition-colors ${
+                    className={`flex min-h-10 w-full items-center gap-2.5 rounded-xl px-3 py-2 text-left text-sm transition-all duration-200 ${
                       isCurrent
-                        ? 'bg-[var(--accent)] font-medium text-[var(--accent-contrast)]'
+                        ? 'bg-[#065f46] font-medium text-white shadow-sm dark:bg-[#059669]'
                         : 'text-[var(--text-secondary)] hover:bg-[var(--bg-elevated)] hover:text-[var(--text-primary)]'
                     }`}
                   >
@@ -131,10 +134,10 @@ export function Layout({ children }: { children: React.ReactNode }) {
                     <span className="flex-1 truncate">{label}</span>
                     {id === 'admin' && (
                       <span
-                        className={`rounded px-1.5 py-0.5 text-[11px] font-medium tabular-nums ${
+                        className={`rounded-full px-2 py-0.5 text-[11px] font-semibold tabular-nums ${
                           isCurrent
-                            ? 'bg-white/15 text-white'
-                            : 'bg-[var(--bg-elevated)] text-[var(--text-primary)]'
+                            ? 'bg-white/20 text-white'
+                            : 'bg-[var(--accent-soft)] text-[var(--accent)]'
                         }`}
                       >
                         {activeDemandCount}
@@ -153,7 +156,7 @@ export function Layout({ children }: { children: React.ReactNode }) {
           <legend className="text-[11px] font-medium text-[var(--text-secondary)]">
             Theme ({colorScheme === 'system' ? `System · ${resolvedTheme}` : colorScheme})
           </legend>
-          <div className="grid grid-cols-3 gap-1 rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-page)] p-1">
+          <div className="grid grid-cols-3 gap-1 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-elevated)]/65 p-1">
             {themeOptions.map(({ value, label, Icon }) => {
               const active = colorScheme === value;
               return (
@@ -162,9 +165,9 @@ export function Layout({ children }: { children: React.ReactNode }) {
                   type="button"
                   aria-pressed={active}
                   onClick={() => setColorScheme(value)}
-                  className={`flex min-h-8 items-center justify-center gap-1 rounded-md px-2 py-1 text-xs font-medium transition-colors ${
+                  className={`flex min-h-8 items-center justify-center gap-1 rounded-lg px-2 py-1 text-xs font-medium transition-all ${
                     active
-                      ? 'bg-[var(--bg-surface)] text-[var(--text-primary)] border border-[var(--border-subtle)]'
+                      ? 'bg-[var(--bg-surface-solid)] text-[var(--text-primary)] shadow-xs border border-[var(--border-subtle)]'
                       : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)]'
                   }`}
                 >
@@ -179,7 +182,7 @@ export function Layout({ children }: { children: React.ReactNode }) {
         <button
           type="button"
           onClick={() => setConfirmResetOpen(true)}
-          className="flex min-h-10 w-full items-center justify-center gap-2 rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-page)] px-3 py-2 text-xs font-medium text-[var(--text-primary)] hover:bg-[var(--bg-elevated)]"
+          className="flex min-h-10 w-full items-center justify-center gap-2 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface-solid)] px-3 py-2 text-xs font-medium text-[var(--text-primary)] transition-colors hover:bg-[var(--bg-elevated)]"
         >
           <RotateCcw className="h-3.5 w-3.5" aria-hidden="true" />
           <span>Reset Demo Data</span>
@@ -194,20 +197,20 @@ export function Layout({ children }: { children: React.ReactNode }) {
         Skip to main content
       </a>
 
-      {/* Desktop Sidebar */}
-      <aside className="hidden lg:block lg:w-64 lg:shrink-0 lg:border-r lg:border-[var(--border-subtle)] lg:bg-[var(--bg-surface)]">
+      {/* Desktop Glass Sidebar */}
+      <aside className="hidden lg:block lg:w-64 lg:shrink-0 lg:border-r lg:border-[var(--border-subtle)] lg:bg-[var(--bg-surface)] lg:backdrop-blur-md">
         <div className="sticky top-0 h-screen overflow-y-auto">{renderSidebarContent()}</div>
       </aside>
 
       {/* Main Column */}
       <div className="flex min-w-0 flex-1 flex-col">
-        <header className="sticky top-0 z-30 flex items-center justify-between border-b border-[var(--border-subtle)] bg-[var(--bg-surface)] px-4 py-3 lg:hidden">
+        <header className="sticky top-0 z-30 flex items-center justify-between border-b border-[var(--border-subtle)] bg-[var(--bg-surface)] px-4 py-3 backdrop-blur-md lg:hidden">
           <button
             type="button"
             onClick={() => handleNavigate('landing')}
             className="flex items-center gap-2.5 text-left"
           >
-            <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-[var(--accent)] text-[var(--accent-contrast)]">
+            <div className="flex h-8 w-8 items-center justify-center rounded-xl bg-gradient-to-br from-[#065f46] to-[#00b875] text-white">
               <Zap className="h-4 w-4" aria-hidden="true" />
             </div>
             <div>
@@ -224,7 +227,7 @@ export function Layout({ children }: { children: React.ReactNode }) {
             aria-controls="mobile-nav-drawer"
             aria-label="Open navigation menu"
             onClick={() => setMobileNavOpen(true)}
-            className="flex min-h-10 min-w-10 items-center justify-center rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-page)]"
+            className="flex min-h-10 min-w-10 items-center justify-center rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface-solid)]"
           >
             <Menu className="h-5 w-5" aria-hidden="true" />
           </button>
@@ -234,17 +237,17 @@ export function Layout({ children }: { children: React.ReactNode }) {
         {mobileNavOpen && (
           <div id="mobile-nav-drawer" className="fixed inset-0 z-40 flex lg:hidden">
             <div
-              className="fixed inset-0 bg-black/50"
+              className="fixed inset-0 bg-black/50 backdrop-blur-xs"
               aria-hidden="true"
               onClick={() => setMobileNavOpen(false)}
             />
-            <div className="relative z-50 h-full w-72 max-w-[85vw] overflow-y-auto border-r border-[var(--border-subtle)] bg-[var(--bg-surface)]">
+            <div className="relative z-50 h-full w-72 max-w-[85vw] overflow-y-auto border-r border-[var(--border-subtle)] bg-[var(--bg-surface-solid)] shadow-xl">
               <div className="flex justify-end px-4 pt-3">
                 <button
                   type="button"
                   aria-label="Close navigation menu"
                   onClick={() => setMobileNavOpen(false)}
-                  className="flex min-h-10 min-w-10 items-center justify-center rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-page)]"
+                  className="flex min-h-10 min-w-10 items-center justify-center rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-elevated)]"
                 >
                   <X className="h-5 w-5" aria-hidden="true" />
                 </button>
@@ -258,7 +261,7 @@ export function Layout({ children }: { children: React.ReactNode }) {
           <div className="mx-auto max-w-6xl">{children}</div>
         </main>
 
-        <footer className="border-t border-[var(--border-subtle)] bg-[var(--bg-surface)] px-4 py-4 text-xs text-[var(--text-secondary)] sm:px-8 lg:px-10">
+        <footer className="border-t border-[var(--border-subtle)] bg-[var(--bg-surface)] px-4 py-4 text-xs text-[var(--text-secondary)] backdrop-blur-md sm:px-8 lg:px-10">
           <div className="mx-auto flex max-w-6xl flex-col gap-1.5 sm:flex-row sm:items-center sm:justify-between">
             <span>CampusCharge · Campus EV Planning &amp; Allocation Prototype</span>
             <span>Browser-local simulation (localStorage) · Not connected to live hardware</span>

@@ -34,22 +34,25 @@ Students, faculty, and staff across Indian college campuses increasingly commute
 
 CampusCharge connects commuter charging demand with practical AC-first campus infrastructure planning in one unified web application:
 
-- **Overview Experience:** Introduces the campus EV challenge, 3-step operational workflow, live campus metrics, and direct actions to **Request Charging** or **Explore Infrastructure Planning**.
+- **Overview Bento Dashboard:** Combines the hero overview (`Smarter Charging. Greener Campuses.`) and 3-step operational explainer with a compact green-tech bento grid displaying live daily energy demand (forest-green wave card), INR monthly electricity expenditure with mini trend bars, circular animated `BatteryRing` gauge across scheduled slots, interactive hourly charging demand bar chart, horizontal bay utilization bars, pilot capex/headroom status, and sustainability snapshot—paired with direct actions to **Request Charging** or **Explore Infrastructure Planning**.
 - **Guided 3-Step Student Charging Portal:**
-  - *Step 1: Select Vehicle* — One-click presets for common Indian EVs (Ather 450X, Ola S1 Pro, TVS iQube, Revolt RV400, Tata Nexon.ev, Tata Tiago.ev) plus collapsible *Advanced Settings* for battery capacity, vehicle onboard charge limit (`kW`), and charger compatibility.
+  - *Step 1: Select Vehicle* — One-click presets with inline EV vector illustrations for common Indian EVs (Ather 450X, Ola S1 Pro, TVS iQube, Revolt RV400, Tata Nexon.ev, Tata Tiago.ev) plus collapsible *Advanced Settings* for battery capacity, vehicle onboard charge limit (`kW`), and charger compatibility.
   - *Step 2: Charging Requirements* — Non-personal vehicle tag, current battery %, remaining range, return trip distance, and arrival/departure times with full validation.
-  - *Step 3: Review & Request Slot* — Live effective charging power (`min(charger, vehicle limit)`), required grid energy (`kWh`), estimated duration, INR cost, urgency score, assigned slot view, and request cancellation.
-- **Administration Dashboard:** Displays active charging requests, available simulated charging points (with online/offline toggles), scheduled kW load vs. capacity limits, estimated electricity expenditure, demand by vehicle type, and queue management (`Complete` / `Cancel`).
+  - *Step 3: Review & Request Slot* — Live effective charging power (`min(charger, vehicle limit)`), required grid energy (`kWh`), estimated duration, INR cost, urgency score, animated circular `BatteryRing` target preview, assigned slot view, and request cancellation.
+- **Administration Dashboard:** Displays count-up KPIs, active charging requests, simulated charging points with online/offline toggles and bay utilization progress bars, scheduled kW load vs. capacity limits, estimated electricity expenditure, demand by vehicle type, and queue management (`Complete` / `Cancel`).
 - **Smart Infrastructure Planner (Primary Feature):**
   - Calibrated for a small Indian college pilot (`25` scooters, `3` cars, `25%` daily scooter charge @ `1.5 kWh`, car charge once every `12` operating days @ `20 kWh`, `26` operating days/month, `₹8.50/kWh`).
   - Recommends an AC-first pilot of `3 × 3.3 kW` scooter points + `1` optional `7.4 kW` AC car wallbox (no expensive DC fast chargers by default).
-  - Includes **Small**, **Medium**, and **Large Campus** presets, separated costs (Core Installation, Optional Infrastructure, Monthly Electricity, Annual Maintenance), `90%` charging efficiency, `20%` safety headroom, 3-phase expansion plan, sensitivity scenarios, and progressive disclosure.
+  - Includes **Small**, **Medium**, and **Large Campus** presets, separated costs (Core Installation, Optional Infrastructure, Monthly Electricity, Annual Maintenance), `90%` charging efficiency, `20%` safety headroom bar, 5-year expansion projection chart, 3-phase expansion plan, sensitivity scenarios, and progressive disclosure.
 - **Deterministic Allocation Engine:**
   - Interactive **Visual Charging Bay Timeline** across campus operating hours.
   - Rule-based priority scheduler balancing urgency, anti-starvation wait fairness, tight-deadline slack, compatibility, non-overlapping bay reservations, and simultaneous capacity limits—with plain-English explanations and alternatives for unfulfillable requests.
 - **Sustainability & Grid Impact Dashboard:**
-  - Estimates annual kWh, grid emissions, equivalent annual travel distance (`km`), CO₂ avoided vs. petrol vehicles, and fuel savings under configurable grid intensity (`0.71 kg CO₂/kWh` default) and solar PV offsets.
-- **Accessibility & Theming:** Warm-stone light theme (`#F7F7F5`) and charcoal dark theme (`#101011`) with muted forest-green (`#245C46`) accents, `Auto / Light / Dark` theme switcher, keyboard-scrollable tables, and native `<dialog>` confirmation modal for **Reset Demo Data**.
+  - Estimates annual kWh, grid emissions, equivalent annual travel distance (`km`), CO₂ avoided vs. petrol vehicles, and fuel savings under configurable grid intensity (`0.71 kg CO₂/kWh` default) and solar PV offsets, with multi-scenario Recharts comparisons.
+- **Visual Design, Motion & Accessibility:**
+  - Dual green-tech themes: soft mint off-white light mode (`#F2F6F4`) and charcoal-black dark mode (`#090D0C`) with forest green (`#064E3B` / `#065F46`), emerald (`#00B875` / `#10B981`), and mint (`#6EE7B7`) accents.
+  - Selective glassmorphic surfaces (`backdrop-filter: blur(12px)`), subtle hover lift, staggered card entrances, count-up KPIs (`useCountUp`), SVG circular `stroke-dasharray` battery rings with pulsing lightning indicator, glowing active bay dots, interactive tooltips, and inline scooter/car/station SVG vectors built with zero external animation dependencies.
+  - Full `prefers-reduced-motion` accessibility support, keyboard-scrollable timelines, `Auto / Light / Dark` theme switcher, and native `<dialog>` confirmation modal for **Reset Demo Data**.
 
 ---
 
@@ -79,12 +82,14 @@ CampusCharge/
     │   └── storageService.ts            # StorageRepository interface + LocalStorageRepository
     ├── context/
     │   └── CampusChargeContext.tsx      # Reactive state syncing requests, slots, planner & theme
+    ├── index.css                        # Light/dark glassmorphism tokens, bento gradients & reduced-motion CSS
     ├── components/
-    │   ├── Layout.tsx                   # Monochrome sidebar, mobile drawer, theme & reset controls
+    │   ├── Layout.tsx                   # Glassmorphic sidebar, mobile drawer, theme & reset controls
     │   ├── ConfirmDialog.tsx            # Native <dialog> confirmation modal
-    │   └── StatusBadges.tsx             # Accessible status, urgency, vehicle & charger badges
+    │   ├── StatusBadges.tsx             # Accessible status, urgency, vehicle & charger badges
+    │   └── Visuals.tsx                  # Animated BatteryRing, count-up hooks, wave/bar SVGs & EV icons
     ├── pages/
-    │   ├── LandingPage.tsx              # Product overview & live campus metrics
+    │   ├── LandingPage.tsx              # Bento-grid overview dashboard & 3-step platform walkthrough
     │   ├── StudentDashboard.tsx         # Guided 3-step booking & slot tracking
     │   ├── AdminDashboard.tsx           # Operational metrics, bay toggles & queue management
     │   ├── AllocationEnginePage.tsx     # Visual bay timeline, load chart & decision explanations
@@ -133,10 +138,10 @@ CampusCharge uses a **deterministic, rule-based** scheduling algorithm (not mach
 
 ## 6. Technology Stack
 
-- **Frontend:** React 19, TypeScript, Vite 8
-- **Styling:** Tailwind CSS v4 (`@tailwindcss/vite`) with `light-dark()` CSS tokens
-- **Charts & Icons:** Recharts, Lucide React
-- **Testing:** Vitest, React Testing Library, `@testing-library/jest-dom`, jsdom
+- **Frontend:** React 19 (`react` `19.3.1`), TypeScript (`7.0.2`), Vite 8 (`8.4.1`)
+- **Styling & Visual Motion:** Tailwind CSS v4 (`@tailwindcss/vite`) with `light-dark()` CSS variables, selective glassmorphism (`backdrop-filter: blur(12px)`), CSS keyframes (`prefers-reduced-motion` aware), and lightweight inline SVG visuals (`src/components/Visuals.tsx` — zero external animation/3D libraries)
+- **Charts & Icons:** Recharts (`3.11.3`), Lucide React (`1.88.0`)
+- **Testing:** Vitest (`5.1.2`), React Testing Library (`16.3.3`), `@testing-library/jest-dom`, `jsdom`
 - **Persistence (MVP):** Browser `localStorage` via `StorageRepository` (`src/services/storageService.ts`)
 
 ---
@@ -179,7 +184,8 @@ npm run preview
 ```
 
 - **Observed Test Results (`vitest run`):** `4` test files passed, **`18 passed (18)`** covering energy/urgency & vehicle power limits, Small/Medium/Large planner sizing & separated costs, input validation edge cases, allocation compatibility/non-overlap/fairness/capacity ceilings, sustainability calculations, and an end-to-end UI workflow.
-- **Observed Production Build (`tsc --noEmit && vite build`):** Passed cleanly with zero TypeScript errors, outputting production assets to `dist/`.
+- **Observed Production Build (`tsc --noEmit && vite build`):** Passed cleanly with zero TypeScript errors, outputting optimized assets to `dist/` (gitignored).
+- **Compliance & Footprint Checks:** Single public `main` branch, total repository size `< 1 MB` (well below the 10 MB limit), `.gitignore` excluding `node_modules/`, `dist/`, `.netlify/`, caches, and secrets, plus verified desktop & mobile (`390x844`) layouts in both Light and Dark themes with zero console errors.
 
 ---
 

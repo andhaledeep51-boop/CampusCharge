@@ -10,12 +10,42 @@ import {
   XAxis,
   YAxis,
 } from 'recharts';
+import { useCountUp } from '../components/Visuals';
 import { useCampusCharge } from '../context/CampusChargeContext';
 import { DEFAULT_SUSTAINABILITY_CONFIG } from '../data/presets';
 import { calculateSustainabilityMetrics } from '../services/sustainabilityCalculator';
-import { formatInr } from '../services/timeUtils';
 import { validateSustainabilityConfig } from '../services/validation';
 import type { SustainabilityConfig } from '../types/campusCharge';
+
+function ScenarioAxisTick({
+  x = 0,
+  y = 0,
+  payload,
+}: {
+  x?: number;
+  y?: number;
+  payload?: { value?: string };
+}) {
+  const raw = payload?.value ?? '';
+  const parenIndex = raw.indexOf(' (');
+  const title = parenIndex > 0 ? raw.slice(0, parenIndex) : raw;
+  const multiplier = parenIndex > 0 ? raw.slice(parenIndex + 1) : '';
+
+  return (
+    <g transform={`translate(${x},${y})`}>
+      <text x={0} y={0} textAnchor="middle" fill="var(--text-secondary)" fontSize={10}>
+        <tspan x={0} dy={11}>
+          {title}
+        </tspan>
+        {multiplier && (
+          <tspan x={0} dy={12}>
+            {multiplier}
+          </tspan>
+        )}
+      </text>
+    </g>
+  );
+}
 
 export function SustainabilityPage() {
   const {
@@ -35,6 +65,9 @@ export function SustainabilityPage() {
         : calculateSustainabilityMetrics(plannerConfig, sustainabilityConfig, requests),
     [draft, sustainabilityConfig, plannerConfig, requests, validation.isValid]
   );
+
+  const annualEnergyAnim = useCountUp(metrics.annualEnergyKwh, 0);
+  const annualFuelSavingsAnim = useCountUp(metrics.annualEstimatedFuelSavingsInr, 0);
 
   const applyUpdate = (next: SustainabilityConfig) => {
     setDraft(next);
@@ -63,7 +96,7 @@ export function SustainabilityPage() {
         <button
           type="button"
           onClick={resetDefaults}
-          className="inline-flex min-h-10 items-center gap-1.5 self-start rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-3.5 py-2 text-xs font-medium hover:bg-[var(--bg-elevated)]"
+          className="inline-flex min-h-10 items-center gap-1.5 self-start rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface-solid)] px-3.5 py-2 text-xs font-medium hover:bg-[var(--bg-elevated)]"
         >
           <RotateCcw className="h-3.5 w-3.5" aria-hidden="true" />
           <span>Restore Defaults</span>
@@ -101,23 +134,23 @@ export function SustainabilityPage() {
 
       {/* Key Metrics */}
       <section aria-label="Sustainability Metrics" className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
-        <div className="rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-5">
-          <div className="text-xs font-medium text-[var(--text-secondary)]">
+        <div className="bento-hero-card animate-stagger stagger-1 rounded-2xl p-5">
+          <div className="text-xs font-medium text-emerald-100/85">
             Annual Energy Consumption
           </div>
-          <div className="mt-1.5 text-2xl font-semibold tabular-nums">
-            {metrics.annualEnergyKwh.toLocaleString('en-IN')} kWh
+          <div className="mt-1.5 text-2xl font-bold tabular-nums text-white">
+            {annualEnergyAnim} kWh
           </div>
-          <div className="mt-1 text-xs text-[var(--text-secondary)] tabular-nums">
+          <div className="mt-1 text-xs text-emerald-100/85 tabular-nums">
             {metrics.dailyEnergyKwh} kWh/day · {metrics.monthlyEnergyKwh} kWh/mo
           </div>
         </div>
 
-        <div className="rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-5">
+        <div className="glass-card hover-lift animate-stagger stagger-2 rounded-2xl p-5">
           <div className="text-xs font-medium text-[var(--text-secondary)]">
             Estimated Charging Emissions
           </div>
-          <div className="mt-1.5 text-2xl font-semibold tabular-nums">
+          <div className="mt-1.5 text-2xl font-bold tabular-nums">
             {(metrics.annualGridEmissionsKg / 1000).toFixed(2)} t CO₂/yr
           </div>
           <div className="mt-1 text-xs text-[var(--text-secondary)] tabular-nums">
@@ -125,12 +158,12 @@ export function SustainabilityPage() {
           </div>
         </div>
 
-        <div className="rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-5">
+        <div className="glass-card hover-lift animate-stagger stagger-3 rounded-2xl p-5">
           <div className="text-xs font-medium text-[var(--text-secondary)]">
             Est. CO₂ Avoided vs. Petrol
           </div>
           <div
-            className={`mt-1.5 text-2xl font-semibold tabular-nums ${
+            className={`mt-1.5 text-2xl font-bold tabular-nums ${
               metrics.annualNetCo2DifferenceKg >= 0
                 ? 'text-[var(--accent)]'
                 : 'text-rose-600 dark:text-rose-400'
@@ -143,22 +176,22 @@ export function SustainabilityPage() {
           </div>
         </div>
 
-        <div className="rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-5">
+        <div className="glass-card hover-lift animate-stagger stagger-4 rounded-2xl p-5">
           <div className="text-xs font-medium text-[var(--text-secondary)]">
             Estimated Annual Fuel Savings
           </div>
-          <div className="mt-1.5 text-2xl font-semibold tabular-nums text-[var(--accent)]">
-            {formatInr(metrics.annualEstimatedFuelSavingsInr)}/yr
+          <div className="mt-1.5 text-2xl font-bold tabular-nums text-[var(--accent)]">
+            ₹{annualFuelSavingsAnim}/yr
           </div>
           <div className="mt-1 text-xs text-[var(--text-secondary)] tabular-nums">
-            Elec {formatInr(metrics.annualElectricityCostInr)} vs Petrol {formatInr(metrics.annualIceFuelCostInr)}
+            Elec ₹{metrics.annualElectricityCostInr.toLocaleString('en-IN')} vs Petrol ₹{metrics.annualIceFuelCostInr.toLocaleString('en-IN')}
           </div>
         </div>
       </section>
 
       <div className="grid gap-6 lg:grid-cols-12">
         {/* Assumptions Form */}
-        <section className="lg:col-span-5 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-5 sm:p-6">
+        <section className="lg:col-span-5 glass-card rounded-2xl p-5 sm:p-6">
           <h2 className="text-base font-semibold">Grid &amp; Baseline Assumptions</h2>
           <p className="mt-1 text-xs text-[var(--text-secondary)]">
             Adjust regional grid intensity, rooftop solar offset, and petrol vehicle mileage.
@@ -184,7 +217,7 @@ export function SustainabilityPage() {
                   onChange={(e) =>
                     applyUpdate({ ...draft, gridEmissionFactorKgPerKwh: Number(e.target.value) })
                   }
-                  className="mt-1 min-h-10 w-full rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-page)] px-3 py-2 text-sm tabular-nums"
+                  className="mt-1 min-h-10 w-full rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface-solid)] px-3 py-2 text-sm tabular-nums"
                 />
               </div>
 
@@ -202,7 +235,7 @@ export function SustainabilityPage() {
                   onChange={(e) =>
                     applyUpdate({ ...draft, solarOffsetPct: Number(e.target.value) })
                   }
-                  className="mt-1 min-h-10 w-full rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-page)] px-3 py-2 text-sm tabular-nums"
+                  className="mt-1 min-h-10 w-full rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface-solid)] px-3 py-2 text-sm tabular-nums"
                 />
               </div>
 
@@ -223,7 +256,7 @@ export function SustainabilityPage() {
                   onChange={(e) =>
                     applyUpdate({ ...draft, iceCarEmissionKgPerKm: Number(e.target.value) })
                   }
-                  className="mt-1 min-h-10 w-full rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-page)] px-3 py-2 text-sm tabular-nums"
+                  className="mt-1 min-h-10 w-full rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface-solid)] px-3 py-2 text-sm tabular-nums"
                 />
               </div>
 
@@ -247,7 +280,7 @@ export function SustainabilityPage() {
                       iceTwoWheelerEmissionKgPerKm: Number(e.target.value),
                     })
                   }
-                  className="mt-1 min-h-10 w-full rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-page)] px-3 py-2 text-sm tabular-nums"
+                  className="mt-1 min-h-10 w-full rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface-solid)] px-3 py-2 text-sm tabular-nums"
                 />
               </div>
 
@@ -268,7 +301,7 @@ export function SustainabilityPage() {
                   onChange={(e) =>
                     applyUpdate({ ...draft, petrolPricePerLitreInr: Number(e.target.value) })
                   }
-                  className="mt-1 min-h-10 w-full rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-page)] px-3 py-2 text-sm tabular-nums"
+                  className="mt-1 min-h-10 w-full rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface-solid)] px-3 py-2 text-sm tabular-nums"
                 />
               </div>
 
@@ -287,7 +320,7 @@ export function SustainabilityPage() {
                   onChange={(e) =>
                     applyUpdate({ ...draft, electricityTariffInr: Number(e.target.value) })
                   }
-                  className="mt-1 min-h-10 w-full rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-page)] px-3 py-2 text-sm tabular-nums"
+                  className="mt-1 min-h-10 w-full rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface-solid)] px-3 py-2 text-sm tabular-nums"
                 />
               </div>
             </div>
@@ -295,7 +328,7 @@ export function SustainabilityPage() {
         </section>
 
         {/* Adoption & Solar Integration Scenarios */}
-        <section className="lg:col-span-7 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-5 sm:p-6">
+        <section className="lg:col-span-7 glass-card hover-lift rounded-2xl p-5 sm:p-6">
           <h2 className="text-base font-semibold">Campus EV Growth &amp; Solar Scenarios</h2>
           <p className="mt-1 text-xs text-[var(--text-secondary)]">
             Compares annual charging grid emissions against estimated net avoided petrol tailpipe CO₂ (tonnes/year).
@@ -303,32 +336,43 @@ export function SustainabilityPage() {
 
           <div className="mt-4 h-64 w-full">
             <ResponsiveContainer width="100%" height="100%">
-              <BarChart data={metrics.adoptionScenarios}>
-                <CartesianGrid strokeDasharray="3 3" stroke="rgba(113,113,122,0.2)" />
-                <XAxis dataKey="scenario" tick={{ fontSize: 10 }} />
-                <YAxis tick={{ fontSize: 12 }} unit=" t" />
+              <BarChart data={metrics.adoptionScenarios} margin={{ top: 8, right: 12, left: 0, bottom: 4 }}>
+                <CartesianGrid strokeDasharray="3 3" stroke="rgba(16,185,129,0.14)" />
+                <XAxis
+                  dataKey="scenario"
+                  interval={0}
+                  height={42}
+                  padding={{ left: 10, right: 10 }}
+                  tick={<ScenarioAxisTick />}
+                />
+                <YAxis tick={{ fill: 'var(--text-secondary)', fontSize: 12 }} unit=" t" />
                 <Tooltip
                   contentStyle={{
-                    backgroundColor: 'var(--bg-surface)',
+                    backgroundColor: 'var(--bg-surface-solid)',
                     borderColor: 'var(--border-subtle)',
                     color: 'var(--text-primary)',
-                    borderRadius: '0.5rem',
+                    borderRadius: '0.75rem',
                   }}
                   labelStyle={{ color: 'var(--text-primary)', fontWeight: 600 }}
                   itemStyle={{ color: 'var(--text-primary)' }}
                 />
-                <Legend wrapperStyle={{ fontSize: 12 }} />
+                <Legend
+                  wrapperStyle={{ fontSize: 12 }}
+                  formatter={(value) => (
+                    <span style={{ color: 'var(--text-secondary)' }}>{value}</span>
+                  )}
+                />
                 <Bar
                   dataKey="annualGridEmissionsTonnes"
                   name="Grid Charging CO₂ (t/yr)"
-                  fill="#71717a"
-                  radius={[4, 4, 0, 0]}
+                  fill="#6ee7b7"
+                  radius={[6, 6, 0, 0]}
                 />
                 <Bar
                   dataKey="annualNetCo2AvoidedTonnes"
                   name="Net CO₂ Avoided vs Petrol (t/yr)"
-                  fill="#245c46"
-                  radius={[4, 4, 0, 0]}
+                  fill="#059669"
+                  radius={[6, 6, 0, 0]}
                 />
               </BarChart>
             </ResponsiveContainer>
@@ -338,7 +382,7 @@ export function SustainabilityPage() {
 
       {/* Recommendations & Methodology */}
       <section className="grid gap-6 md:grid-cols-2">
-        <div className="rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-5 sm:p-6">
+        <div className="glass-card rounded-2xl p-5 sm:p-6">
           <h2 className="text-base font-semibold">Operational Recommendations</h2>
           <ul className="mt-3 list-disc space-y-2 pl-5 text-xs leading-relaxed text-[var(--text-secondary)]">
             {metrics.recommendations.map((rec) => (
@@ -347,7 +391,7 @@ export function SustainabilityPage() {
           </ul>
         </div>
 
-        <div className="rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-5 sm:p-6">
+        <div className="glass-card rounded-2xl p-5 sm:p-6">
           <h2 className="text-base font-semibold">Emissions Methodology &amp; Limitations</h2>
           <ul className="mt-3 list-disc space-y-2 pl-5 text-xs leading-relaxed text-[var(--text-secondary)]">
             {metrics.caveats.map((caveat) => (
