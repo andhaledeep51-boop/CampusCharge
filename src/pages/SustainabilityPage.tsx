@@ -10,7 +10,7 @@ import {
   XAxis,
   YAxis,
 } from 'recharts';
-import { useCountUp } from '../components/Visuals';
+import { RECHARTS_GRID_STROKE, RECHARTS_TOOLTIP_PROPS, useCountUp } from '../components/Visuals';
 import { useCampusCharge } from '../context/CampusChargeContext';
 import { DEFAULT_SUSTAINABILITY_CONFIG } from '../data/presets';
 import { calculateSustainabilityMetrics } from '../services/sustainabilityCalculator';
@@ -334,10 +334,14 @@ export function SustainabilityPage() {
             Compares annual charging grid emissions against estimated net avoided petrol tailpipe CO₂ (tonnes/year).
           </p>
 
-          <div className="mt-4 h-64 w-full">
+          <div
+            role="region"
+            aria-label="Annual charging grid CO2 emissions versus net avoided petrol CO2 across EV adoption scenarios"
+            className="mt-4 h-64 w-full"
+          >
             <ResponsiveContainer width="100%" height="100%">
               <BarChart data={metrics.adoptionScenarios} margin={{ top: 8, right: 12, left: 0, bottom: 4 }}>
-                <CartesianGrid strokeDasharray="3 3" stroke="rgba(16,185,129,0.14)" />
+                <CartesianGrid strokeDasharray="3 3" stroke={RECHARTS_GRID_STROKE} />
                 <XAxis
                   dataKey="scenario"
                   interval={0}
@@ -346,16 +350,7 @@ export function SustainabilityPage() {
                   tick={<ScenarioAxisTick />}
                 />
                 <YAxis tick={{ fill: 'var(--text-secondary)', fontSize: 12 }} unit=" t" />
-                <Tooltip
-                  contentStyle={{
-                    backgroundColor: 'var(--bg-surface-solid)',
-                    borderColor: 'var(--border-subtle)',
-                    color: 'var(--text-primary)',
-                    borderRadius: '0.75rem',
-                  }}
-                  labelStyle={{ color: 'var(--text-primary)', fontWeight: 600 }}
-                  itemStyle={{ color: 'var(--text-primary)' }}
-                />
+                <Tooltip {...RECHARTS_TOOLTIP_PROPS} />
                 <Legend
                   wrapperStyle={{ fontSize: 12 }}
                   formatter={(value) => (

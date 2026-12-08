@@ -214,6 +214,11 @@ dialog::backdrop {
   outline-offset: 2px;
 }
 
+.bento-hero-card :where(a:any-link, button):focus-visible {
+  outline: 2px solid #a7f3d0;
+  outline-offset: 2px;
+}
+
 .table-wrapper {
   overflow: auto;
   max-inline-size: 100%;

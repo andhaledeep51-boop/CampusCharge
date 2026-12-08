@@ -7,9 +7,17 @@ import type {
   ChargingRequest,
   HourlyLoadPoint,
 } from '../types/campusCharge';
-import { formatMinutesToTime, parseTimeToMinutes, roundTo } from './timeUtils';
+import { formatMinutesToTime, finiteOr, parseTimeToMinutes, roundTo } from './timeUtils';
 
 const SLOT_STEP_MIN = 5;
+const MIN_SLOT_DURATION_MIN = 15;
+const MINUTES_PER_DAY = 24 * 60;
+const WAIT_BONUS_STEP_MIN = 10;
+const WAIT_BONUS_PER_STEP = 5;
+const MAX_WAIT_BONUS_PTS = 35;
+const TIGHT_SLACK_WINDOW_MIN = 45;
+const TIGHT_SLACK_BONUS_PTS = 10;
+const CAPACITY_EPSILON_KW = 1e-6;
 
 function ceilToStep(minutes: number, step = SLOT_STEP_MIN): number {
   return Math.ceil(minutes / step) * step;
@@ -50,10 +58,15 @@ export function allocateChargingSlots(options: AllocationOptions): AllocationRes
     operatingEndHour,
   } = options;
 
-  const opStartMin = Math.max(0, operatingStartHour) * 60;
-  const opEndMin = Math.max(opStartMin + 60, operatingEndHour * 60);
-  const safeCapacityKw = Math.max(0, availableCapacityKw);
-  const activeChargers = chargers.filter((c) => c.isActive);
+  const safeStartHour = Math.max(0, Math.min(23, Math.floor(finiteOr(operatingStartHour, 8))));
+  const safeEndHour = Math.max(
+    safeStartHour + 1,
+    Math.min(24, Math.floor(finiteOr(operatingEndHour, 18)))
+  );
+  const opStartMin = safeStartHour * 60;
+  const opEndMin = Math.max(opStartMin + 60, safeEndHour * 60);
+  const safeCapacityKw = Math.max(0, finiteOr(availableCapacityKw, 0));
+  const activeChargers = chargers.filter((c) => c.isActive && finiteOr(c.powerKw, 0) > 0);
 
   const chargerBookings = new Map<string, Interval[]>();
   const chargerEnergyDelivered = new Map<string, number>();
@@ -62,7 +75,7 @@ export function allocateChargingSlots(options: AllocationOptions): AllocationRes
     chargerEnergyDelivered.set(charger.id, 0);
   }
 
-  const totalBuckets = Math.ceil((24 * 60) / SLOT_STEP_MIN);
+  const totalBuckets = Math.ceil(MINUTES_PER_DAY / SLOT_STEP_MIN);
   const gridLoadByBucket = new Float64Array(totalBuckets);
 
   const decisions: AllocationDecision[] = [];
@@ -77,22 +90,33 @@ export function allocateChargingSlots(options: AllocationOptions): AllocationRes
   );
 
   const scoredRequests = activeRequests.map((req) => {
-    const arrivalMin = parseTimeToMinutes(req.arrivalTime);
-    const departureMin = parseTimeToMinutes(req.departureTime);
-    const stayMin = Math.max(0, departureMin - arrivalMin);
-    const slackMin = stayMin - req.calculated.estimatedDurationMin;
-
-    const waitBonus = Math.min(35, Math.floor(Math.max(0, req.waitingMinutes) / 10) * 5);
-    const tightSlackBonus = slackMin >= 0 && slackMin <= 45 ? 10 : 0;
-    const priorityScore = roundTo(
-      req.calculated.urgencyScore + waitBonus + tightSlackBonus,
-      1
+    const rawArrival = parseTimeToMinutes(req.arrivalTime);
+    const rawDeparture = parseTimeToMinutes(req.departureTime);
+    const arrivalMin = Number.isFinite(rawArrival) ? rawArrival : opStartMin;
+    const departureMin = Number.isFinite(rawDeparture) ? rawDeparture : arrivalMin;
+    const safeWaitingMin = Math.max(0, finiteOr(req.waitingMinutes, 0));
+    const safeDurationMin = Math.max(
+      MIN_SLOT_DURATION_MIN,
+      finiteOr(req.calculated?.estimatedDurationMin, MIN_SLOT_DURATION_MIN)
     );
+    const safeUrgencyScore = Math.min(100, Math.max(0, finiteOr(req.calculated?.urgencyScore, 0)));
+
+    const stayMin = Math.max(0, departureMin - arrivalMin);
+    const slackMin = stayMin - safeDurationMin;
+
+    const waitBonus = Math.min(
+      MAX_WAIT_BONUS_PTS,
+      Math.floor(safeWaitingMin / WAIT_BONUS_STEP_MIN) * WAIT_BONUS_PER_STEP
+    );
+    const tightSlackBonus =
+      slackMin >= 0 && slackMin <= TIGHT_SLACK_WINDOW_MIN ? TIGHT_SLACK_BONUS_PTS : 0;
+    const priorityScore = roundTo(safeUrgencyScore + waitBonus + tightSlackBonus, 1);
 
     return {
       req,
       arrivalMin,
       departureMin,
+      safeWaitingMin,
       waitBonus,
       tightSlackBonus,
       priorityScore,
@@ -101,20 +125,33 @@ export function allocateChargingSlots(options: AllocationOptions): AllocationRes
 
   scoredRequests.sort((a, b) => {
     if (b.priorityScore !== a.priorityScore) return b.priorityScore - a.priorityScore;
-    if (b.req.waitingMinutes !== a.req.waitingMinutes) {
-      return b.req.waitingMinutes - a.req.waitingMinutes;
+    if (b.safeWaitingMin !== a.safeWaitingMin) {
+      return b.safeWaitingMin - a.safeWaitingMin;
     }
     if (a.departureMin !== b.departureMin) return a.departureMin - b.departureMin;
     return a.req.requestCode.localeCompare(b.req.requestCode);
   });
 
   for (const item of scoredRequests) {
-    const { req, arrivalMin, departureMin, waitBonus, tightSlackBonus, priorityScore } = item;
+    const {
+      req,
+      arrivalMin,
+      departureMin,
+      safeWaitingMin,
+      waitBonus,
+      tightSlackBonus,
+      priorityScore,
+    } = item;
     activeEvaluationCount += 1;
     waitBonusSum += waitBonus;
 
-    const vehicleSpec = VEHICLE_SPECS[req.vehicleType];
-    const vehicleMaxChargeKw = req.maxVehicleChargeKw ?? vehicleSpec.maxVehicleChargeKw;
+    const vehicleSpec = VEHICLE_SPECS[req.vehicleType] ?? VEHICLE_SPECS.scooter;
+    const chargerSpec = CHARGER_SPECS[req.preferredChargerType] ?? CHARGER_SPECS.slow_ac;
+    const vehicleMaxChargeKw = Math.max(
+      vehicleSpec.minChargeKw,
+      finiteOr(req.maxVehicleChargeKw, vehicleSpec.maxVehicleChargeKw)
+    );
+    const reqEnergyKwh = Math.max(0, finiteOr(req.calculated?.energyRequiredKwh, 0));
     const windowStart = ceilToStep(Math.max(opStartMin, arrivalMin));
     const windowEnd = floorToStep(Math.min(opEndMin, departureMin));
 
@@ -163,7 +200,7 @@ export function allocateChargingSlots(options: AllocationOptions): AllocationRes
       continue;
     }
 
-    if (windowEnd - windowStart < 15) {
+    if (windowEnd - windowStart < MIN_SLOT_DURATION_MIN) {
       decisions.push({
         requestId: req.id,
         requestCode: req.requestCode,
@@ -194,14 +231,14 @@ export function allocateChargingSlots(options: AllocationOptions): AllocationRes
 
     for (const charger of compatibleChargers) {
       const effectiveDrawKw = roundTo(Math.min(charger.powerKw, vehicleMaxChargeKw), 2);
-      if (effectiveDrawKw > safeCapacityKw + 1e-6) {
+      if (effectiveDrawKw > safeCapacityKw + CAPACITY_EPSILON_KW) {
         failedDueToCapacity = true;
         continue;
       }
 
       const rawDurationMin = Math.max(
-        15,
-        Math.ceil((req.calculated.energyRequiredKwh / effectiveDrawKw) * 60)
+        MIN_SLOT_DURATION_MIN,
+        Math.ceil((reqEnergyKwh / Math.max(0.1, effectiveDrawKw)) * 60)
       );
       const slotDurationMin = ceilToStep(rawDurationMin);
 
@@ -228,10 +265,11 @@ export function allocateChargingSlots(options: AllocationOptions): AllocationRes
         }
 
         const startBucket = Math.floor(startMin / SLOT_STEP_MIN);
-        const endBucket = Math.floor(endMin / SLOT_STEP_MIN);
+        const endBucket = Math.min(totalBuckets, Math.floor(endMin / SLOT_STEP_MIN));
         let exceedsCapacity = false;
         for (let b = startBucket; b < endBucket; b++) {
-          if (gridLoadByBucket[b] + effectiveDrawKw > safeCapacityKw + 1e-6) {
+          const currentLoad = gridLoadByBucket[b] ?? 0;
+          if (currentLoad + effectiveDrawKw > safeCapacityKw + CAPACITY_EPSILON_KW) {
             exceedsCapacity = true;
             break;
           }
@@ -271,20 +309,20 @@ export function allocateChargingSlots(options: AllocationOptions): AllocationRes
       chargerBookings.set(bestPlacement.charger.id, bookings);
 
       const startBucket = Math.floor(bestPlacement.startMin / SLOT_STEP_MIN);
-      const endBucket = Math.floor(bestPlacement.endMin / SLOT_STEP_MIN);
+      const endBucket = Math.min(totalBuckets, Math.floor(bestPlacement.endMin / SLOT_STEP_MIN));
       for (let b = startBucket; b < endBucket; b++) {
-        gridLoadByBucket[b] += bestPlacement.drawKw;
+        gridLoadByBucket[b] = (gridLoadByBucket[b] ?? 0) + bestPlacement.drawKw;
       }
 
       const prevDelivered = chargerEnergyDelivered.get(bestPlacement.charger.id) ?? 0;
       chargerEnergyDelivered.set(
         bestPlacement.charger.id,
-        roundTo(prevDelivered + req.calculated.energyRequiredKwh, 2)
+        roundTo(prevDelivered + reqEnergyKwh, 2)
       );
 
       const fallbackNote = bestPlacement.isPreferredType
-        ? `Matched ${CHARGER_SPECS[req.preferredChargerType].label} at ${bestPlacement.drawKw} kW effective vehicle draw.`
-        : `Preferred ${CHARGER_SPECS[req.preferredChargerType].label} unavailable; routed to compatible ${bestPlacement.charger.name} (${bestPlacement.drawKw} kW draw).`;
+        ? `Matched ${chargerSpec.label} at ${bestPlacement.drawKw} kW effective vehicle draw.`
+        : `Preferred ${chargerSpec.label} unavailable; routed to compatible ${bestPlacement.charger.name} (${bestPlacement.drawKw} kW draw).`;
 
       const bonusParts: string[] = [`urgency ${req.calculated.urgencyScore}`];
       if (waitBonus > 0) bonusParts.push(`+${waitBonus} wait`);
@@ -297,7 +335,7 @@ export function allocateChargingSlots(options: AllocationOptions): AllocationRes
         vehicleType: req.vehicleType,
         priorityScore,
         urgencyLevel: req.calculated.urgencyLevel,
-        waitingMinutes: req.waitingMinutes,
+        waitingMinutes: safeWaitingMin,
         outcome: 'scheduled',
         chargerId: bestPlacement.charger.id,
         chargerName: bestPlacement.charger.name,
@@ -315,7 +353,7 @@ export function allocateChargingSlots(options: AllocationOptions): AllocationRes
         ...compatibleChargers.map((c) => Math.min(c.powerKw, vehicleMaxChargeKw))
       );
       const fastestMinDuration = ceilToStep(
-        Math.max(15, Math.ceil((req.calculated.energyRequiredKwh / maxCompatibleKw) * 60))
+        Math.max(MIN_SLOT_DURATION_MIN, Math.ceil((reqEnergyKwh / Math.max(0.1, maxCompatibleKw)) * 60))
       );
       const partialEnergyPossibleKwh = roundTo(maxCompatibleKw * (stayMinutes / 60), 2);
 
@@ -374,13 +412,14 @@ export function allocateChargingSlots(options: AllocationOptions): AllocationRes
   }
 
   const hourlyLoad: HourlyLoadPoint[] = [];
-  for (let h = operatingStartHour; h < operatingEndHour; h++) {
+  for (let h = safeStartHour; h < safeEndHour; h++) {
     const bucketStart = Math.floor((h * 60) / SLOT_STEP_MIN);
-    const bucketEnd = Math.floor(((h + 1) * 60) / SLOT_STEP_MIN);
+    const bucketEnd = Math.min(totalBuckets, Math.floor(((h + 1) * 60) / SLOT_STEP_MIN));
     let peakHourKw = 0;
     for (let b = bucketStart; b < bucketEnd; b++) {
-      if (gridLoadByBucket[b] > peakHourKw) {
-        peakHourKw = gridLoadByBucket[b];
+      const bucketKw = gridLoadByBucket[b] ?? 0;
+      if (bucketKw > peakHourKw) {
+        peakHourKw = bucketKw;
       }
     }
 
@@ -403,7 +442,7 @@ export function allocateChargingSlots(options: AllocationOptions): AllocationRes
     });
   }
 
-  const operatingMinutes = Math.max(60, (operatingEndHour - operatingStartHour) * 60);
+  const operatingMinutes = Math.max(60, (safeEndHour - safeStartHour) * 60);
   const chargerUtilization: ChargerUtilizationSummary[] = chargers.map((charger) => {
     const intervals = chargerBookings.get(charger.id) ?? [];
     const busyMinutes = intervals.reduce((sum, iv) => sum + (iv.endMin - iv.startMin), 0);

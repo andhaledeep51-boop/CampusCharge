@@ -98,9 +98,9 @@ export function ConfirmDialog({
           <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-elevated)] text-[var(--text-primary)]">
             <AlertTriangle className="h-4 w-4" aria-hidden="true" />
           </div>
-          <h1 id={titleId} className="text-base font-semibold">
+          <h2 id={titleId} className="text-base font-semibold">
             {title}
-          </h1>
+          </h2>
         </div>
         <button
           type="button"

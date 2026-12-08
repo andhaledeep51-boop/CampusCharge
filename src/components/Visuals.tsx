@@ -2,6 +2,19 @@ import { useEffect, useState } from 'react';
 import { Zap } from 'lucide-react';
 import type { VehicleType } from '../types/campusCharge';
 
+export const RECHARTS_GRID_STROKE = 'rgba(16,185,129,0.14)';
+
+export const RECHARTS_TOOLTIP_PROPS = {
+  contentStyle: {
+    backgroundColor: 'var(--bg-surface-solid)',
+    borderColor: 'var(--border-subtle)',
+    color: 'var(--text-primary)',
+    borderRadius: '0.75rem',
+  },
+  labelStyle: { color: 'var(--text-primary)', fontWeight: 600 },
+  itemStyle: { color: 'var(--text-primary)' },
+} as const;
+
 function prefersReducedMotion(): boolean {
   if (typeof window === 'undefined' || !window.matchMedia) return false;
   return window.matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -144,7 +157,7 @@ export function BatteryRing({
           {countText}%
         </span>
         {!showBoltTop && (
-          <span className="mt-0.5 inline-flex items-center gap-1 text-xs font-medium text-[#00b875]">
+          <span className="mt-0.5 inline-flex items-center gap-1 text-xs font-medium text-[var(--accent)]">
             <Zap
               className={`h-3.5 w-3.5 ${isActive ? 'animate-charge-pulse' : ''}`}
               aria-hidden="true"
@@ -219,11 +232,13 @@ export function SparkWaveSvg({ values }: { values: number[] }) {
     return { x, y };
   });
 
-  // Smooth cubic bezier path
-  let d = `M ${points[0].x.toFixed(1)} ${points[0].y.toFixed(1)}`;
+  const first = points[0];
+  if (!first) return '';
+  let d = `M ${first.x.toFixed(1)} ${first.y.toFixed(1)}`;
   for (let i = 0; i < points.length - 1; i++) {
     const curr = points[i];
     const next = points[i + 1];
+    if (!curr || !next) continue;
     const midX = ((curr.x + next.x) / 2).toFixed(1);
     d += ` C ${midX} ${curr.y.toFixed(1)}, ${midX} ${next.y.toFixed(1)}, ${next.x.toFixed(1)} ${next.y.toFixed(1)}`;
   }
@@ -301,7 +316,7 @@ export function RoundedPillBarChart({ points }: { points: PillBarPoint[] }) {
   const maxVal = Math.max(1, ...points.map((p) => p.value));
 
   return (
-    <div className="space-y-2">
+    <div className="space-y-2" role="group" aria-label="Hourly charging demand distribution">
       <div className="relative flex h-40 items-end justify-between gap-2 pt-5">
         {points.map((pt, idx) => {
           const pct = pt.value > 0 ? Math.max(14, Math.round((pt.value / maxVal) * 100)) : 8;

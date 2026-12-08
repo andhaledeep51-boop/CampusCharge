@@ -5,7 +5,12 @@ import type {
   SustainabilityConfig,
   ValidationResult,
 } from '../types/campusCharge';
-import { isValidTimeString, parseTimeToMinutes } from './timeUtils';
+import { isValidTimeString, parseTimeToMinutes, sanitizeLabel } from './timeUtils';
+
+export const MIN_STAY_WINDOW_MINUTES = 15;
+export const MAX_VEHICLE_LABEL_LENGTH = 40;
+export const MAX_REMAINING_RANGE_KM = 700;
+export const MAX_RETURN_JOURNEY_KM = 500;
 
 export function validateChargingRequest(
   input: ChargingRequestInput
@@ -13,11 +18,11 @@ export function validateChargingRequest(
   const errors: Partial<Record<keyof ChargingRequestInput, string>> = {};
   const summary: string[] = [];
 
-  const trimmedLabel = input.vehicleLabel.trim();
-  if (!trimmedLabel) {
+  const sanitizedLabel = sanitizeLabel(input.vehicleLabel, MAX_VEHICLE_LABEL_LENGTH + 1);
+  if (!sanitizedLabel) {
     errors.vehicleLabel = 'Enter a short vehicle nickname or tag (e.g., Ather 450X · CSE).';
-  } else if (trimmedLabel.length > 40) {
-    errors.vehicleLabel = 'Vehicle label must be 40 characters or fewer.';
+  } else if (input.vehicleLabel.trim().length > MAX_VEHICLE_LABEL_LENGTH) {
+    errors.vehicleLabel = `Vehicle label must be ${MAX_VEHICLE_LABEL_LENGTH} characters or fewer.`;
   }
 
   const spec = VEHICLE_SPECS[input.vehicleType];
@@ -85,8 +90,8 @@ export function validateChargingRequest(
     const departureMin = parseTimeToMinutes(input.departureTime);
     if (departureMin <= arrivalMin) {
       errors.departureTime = 'Departure time must be later than arrival time on the same campus day.';
-    } else if (departureMin - arrivalMin < 15) {
-      errors.departureTime = 'Campus stay window must be at least 15 minutes to schedule a slot.';
+    } else if (departureMin - arrivalMin < MIN_STAY_WINDOW_MINUTES) {
+      errors.departureTime = `Campus stay window must be at least ${MIN_STAY_WINDOW_MINUTES} minutes to schedule a slot.`;
     }
   }
 
@@ -276,23 +281,23 @@ export function validateSustainabilityConfig(
   if (!Number.isFinite(config.solarOffsetPct) || config.solarOffsetPct < 0 || config.solarOffsetPct > 100) {
     errors.solarOffsetPct = 'Campus solar offset percentage must be between 0% and 100%.';
   }
-  if (!Number.isFinite(config.iceCarEmissionKgPerKm) || config.iceCarEmissionKgPerKm < 0) {
-    errors.iceCarEmissionKgPerKm = 'ICE car emission factor cannot be negative.';
+  if (!Number.isFinite(config.iceCarEmissionKgPerKm) || config.iceCarEmissionKgPerKm < 0 || config.iceCarEmissionKgPerKm > 2) {
+    errors.iceCarEmissionKgPerKm = 'ICE car emission factor must be between 0 and 2 kg CO₂/km.';
   }
-  if (!Number.isFinite(config.iceTwoWheelerEmissionKgPerKm) || config.iceTwoWheelerEmissionKgPerKm < 0) {
-    errors.iceTwoWheelerEmissionKgPerKm = 'ICE two-wheeler emission factor cannot be negative.';
+  if (!Number.isFinite(config.iceTwoWheelerEmissionKgPerKm) || config.iceTwoWheelerEmissionKgPerKm < 0 || config.iceTwoWheelerEmissionKgPerKm > 2) {
+    errors.iceTwoWheelerEmissionKgPerKm = 'ICE two-wheeler emission factor must be between 0 and 2 kg CO₂/km.';
   }
-  if (!Number.isFinite(config.petrolPricePerLitreInr) || config.petrolPricePerLitreInr < 0) {
-    errors.petrolPricePerLitreInr = 'Fuel price cannot be negative.';
+  if (!Number.isFinite(config.petrolPricePerLitreInr) || config.petrolPricePerLitreInr < 0 || config.petrolPricePerLitreInr > 500) {
+    errors.petrolPricePerLitreInr = 'Fuel price must be between ₹0 and ₹500/L.';
   }
-  if (!Number.isFinite(config.iceCarMileageKmPerL) || config.iceCarMileageKmPerL <= 0) {
-    errors.iceCarMileageKmPerL = 'ICE car mileage must be greater than 0 km/L.';
+  if (!Number.isFinite(config.iceCarMileageKmPerL) || config.iceCarMileageKmPerL <= 0 || config.iceCarMileageKmPerL > 100) {
+    errors.iceCarMileageKmPerL = 'ICE car mileage must be between 1 and 100 km/L.';
   }
-  if (!Number.isFinite(config.iceTwoWheelerMileageKmPerL) || config.iceTwoWheelerMileageKmPerL <= 0) {
-    errors.iceTwoWheelerMileageKmPerL = 'ICE two-wheeler mileage must be greater than 0 km/L.';
+  if (!Number.isFinite(config.iceTwoWheelerMileageKmPerL) || config.iceTwoWheelerMileageKmPerL <= 0 || config.iceTwoWheelerMileageKmPerL > 150) {
+    errors.iceTwoWheelerMileageKmPerL = 'ICE two-wheeler mileage must be between 1 and 150 km/L.';
   }
-  if (!Number.isFinite(config.electricityTariffInr) || config.electricityTariffInr < 0) {
-    errors.electricityTariffInr = 'Electricity tariff cannot be negative.';
+  if (!Number.isFinite(config.electricityTariffInr) || config.electricityTariffInr < 0 || config.electricityTariffInr > 100) {
+    errors.electricityTariffInr = 'Electricity tariff must be between ₹0 and ₹100/kWh.';
   }
 
   for (const msg of Object.values(errors)) {

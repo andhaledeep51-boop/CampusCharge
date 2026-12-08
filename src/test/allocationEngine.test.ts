@@ -57,7 +57,7 @@ describe('Intelligent Charging Allocation Engine', () => {
 
     expect(result.scheduledCount).toBe(0);
     expect(result.unfulfillableCount).toBe(1);
-    expect(result.decisions[0].explanation).toContain('No active campus bay supports');
+    expect(result.decisions[0]?.explanation).toContain('No active campus bay supports');
   });
 
   it('prevents overlapping reservations on the same charger bay', () => {
@@ -107,7 +107,7 @@ describe('Intelligent Charging Allocation Engine', () => {
 
     expect(result.scheduledCount).toBe(2);
     const [d1, d2] = result.decisions;
-    expect(d1.scheduledEndMin).toBeLessThanOrEqual(d2.scheduledStartMin!);
+    expect(d1?.scheduledEndMin).toBeLessThanOrEqual(d2?.scheduledStartMin ?? -1);
   });
 
   it('prioritizes urgent range-deficit requests while preventing starvation of long-waiting requests', () => {
@@ -182,7 +182,7 @@ describe('Intelligent Charging Allocation Engine', () => {
       operatingEndHour: 20,
     });
 
-    expect(result.decisions[0].requestId).toBe('urgent');
+    expect(result.decisions[0]?.requestId).toBe('urgent');
     // Waiting scooter must overtake the fresh low-urgency scooter due to anti-starvation bonus
     const starvedIdx = result.decisions.findIndex((d) => d.requestId === 'low-starved');
     const freshIdx = result.decisions.findIndex((d) => d.requestId === 'low-fresh');
@@ -212,8 +212,8 @@ describe('Intelligent Charging Allocation Engine', () => {
 
     expect(result.scheduledCount).toBe(0);
     expect(result.unfulfillableCount).toBe(1);
-    expect(result.decisions[0].explanation.toLowerCase()).toContain('capacity');
-    expect(result.decisions[0].alternative).toBeDefined();
+    expect(result.decisions[0]?.explanation.toLowerCase()).toContain('capacity');
+    expect(result.decisions[0]?.alternative).toBeDefined();
   });
 
   it('handles empty request datasets cleanly', () => {
@@ -229,5 +229,126 @@ describe('Intelligent Charging Allocation Engine', () => {
     expect(result.scheduledCount).toBe(0);
     expect(result.totalScheduledEnergyKwh).toBe(0);
     expect(result.hourlyLoad.length).toBe(12);
+  });
+
+  it('breaks equal-priority ties deterministically by waitingMinutes -> departureTime -> requestCode', () => {
+    const singleBay: ChargerUnit[] = [
+      {
+        id: 'ac-1',
+        name: 'Bay Tie-1',
+        location: 'Main Block',
+        type: 'slow_ac',
+        powerKw: 3.3,
+        supportedVehicles: ['scooter'],
+        isActive: true,
+      },
+    ];
+
+    const baseInput: ChargingRequestInput = {
+      vehicleLabel: 'Tie Scooter',
+      vehicleType: 'scooter',
+      batteryCapacityKwh: 3.2,
+      currentBatteryPct: 40,
+      estimatedRemainingRangeKm: 35,
+      returnJourneyDistanceKm: 25,
+      arrivalTime: '09:00',
+      departureTime: '15:00',
+      preferredChargerType: 'slow_ac',
+    };
+
+    // Identical urgency + identical waitingMinutes = 0 -> tie-breaker picks earlier departureTime (13:00 vs 15:00), then requestCode
+    const laterDep = makeRequest('tie-b', 'CC-4001', baseInput, 0);
+    const earlierDep = makeRequest(
+      'tie-a',
+      'CC-4002',
+      { ...baseInput, departureTime: '13:00' },
+      0
+    );
+    const equalAllHigherCode = makeRequest('tie-d', 'CC-4004', { ...baseInput, departureTime: '13:00' }, 0);
+    const equalAllLowerCode = makeRequest('tie-c', 'CC-4003', { ...baseInput, departureTime: '13:00' }, 0);
+
+    const res = allocateChargingSlots({
+      requests: [laterDep, equalAllHigherCode, earlierDep, equalAllLowerCode],
+      chargers: singleBay,
+      availableCapacityKw: 20,
+      operatingStartHour: 8,
+      operatingEndHour: 20,
+    });
+
+    const codesInDecisionOrder = res.decisions.map((d) => d.requestCode);
+    // Notice earlierDep / equalAll* have identical duration/urgency if wait & stay both exceed tight-slack (all >45m slack);
+    // shorter 13:00 deadline has higher deadline urgency slightly OR equal urgency sorted deterministically before 15:00,
+    // and CC-4002 < CC-4003 < CC-4004 strictly breaks identical-priority ties by requestCode ascending.
+    expect(codesInDecisionOrder.indexOf('CC-4002')).toBeLessThan(codesInDecisionOrder.indexOf('CC-4003'));
+    expect(codesInDecisionOrder.indexOf('CC-4003')).toBeLessThan(codesInDecisionOrder.indexOf('CC-4004'));
+  });
+
+  it('caps anti-starvation wait fairness bonus at +35 points and handles offline chargers safely', () => {
+    const offlineChargers = DEFAULT_CHARGER_UNITS.map((c) => ({ ...c, isActive: false }));
+    const req = makeRequest(
+      'wait-cap',
+      'CC-5001',
+      {
+        vehicleLabel: 'Long Waiter',
+        vehicleType: 'scooter',
+        batteryCapacityKwh: 3.2,
+        currentBatteryPct: 60,
+        estimatedRemainingRangeKm: 55,
+        returnJourneyDistanceKm: 20,
+        arrivalTime: '09:00',
+        departureTime: '16:00',
+        preferredChargerType: 'slow_ac',
+      },
+      240 // 240 min waiting -> capped at +35 pts above base urgency
+    );
+
+    const noWaitResult = allocateChargingSlots({
+      requests: [{ ...req, waitingMinutes: 0 }],
+      chargers: offlineChargers,
+      availableCapacityKw: 25,
+      operatingStartHour: 8,
+      operatingEndHour: 18,
+    });
+
+    const cappedResult = allocateChargingSlots({
+      requests: [req],
+      chargers: offlineChargers,
+      availableCapacityKw: 25,
+      operatingStartHour: 8,
+      operatingEndHour: 18,
+    });
+
+    expect(cappedResult.scheduledCount).toBe(0);
+    expect(cappedResult.unfulfillableCount).toBe(1);
+    expect((cappedResult.decisions[0]?.priorityScore ?? 0) - (noWaitResult.decisions[0]?.priorityScore ?? 0)).toBeCloseTo(35, 1);
+  });
+
+  it('remains resilient against malformed times and non-finite numeric fields in requests', () => {
+    const corruptedReq = makeRequest('corrupt-1', 'CC-9999', {
+      vehicleLabel: 'Corrupted Input',
+      vehicleType: 'scooter',
+      batteryCapacityKwh: 3.2,
+      currentBatteryPct: 30,
+      estimatedRemainingRangeKm: 25,
+      returnJourneyDistanceKm: 20,
+      arrivalTime: '09:00',
+      departureTime: '15:00',
+      preferredChargerType: 'slow_ac',
+    });
+    corruptedReq.arrivalTime = 'bad-time';
+    corruptedReq.waitingMinutes = Number.NaN;
+    corruptedReq.calculated.urgencyScore = Number.POSITIVE_INFINITY;
+
+    const result = allocateChargingSlots({
+      requests: [corruptedReq],
+      chargers: DEFAULT_CHARGER_UNITS,
+      availableCapacityKw: 25,
+      operatingStartHour: 8,
+      operatingEndHour: 18,
+    });
+
+    expect(result.decisions).toHaveLength(1);
+    expect(Number.isFinite(result.decisions[0]?.priorityScore)).toBe(true);
+    expect(Number.isFinite(result.averageWaitBonusApplied)).toBe(true);
   });
 });

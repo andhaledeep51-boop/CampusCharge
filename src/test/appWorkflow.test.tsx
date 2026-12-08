@@ -50,7 +50,10 @@ describe('CampusCharge End-to-End Student-to-Admin Workflow', () => {
 
     // Cancel request in Admin Dashboard
     const cancelButtons = screen.getAllByRole('button', { name: /Cancel CC-/i });
-    fireEvent.click(cancelButtons[0]);
+    expect(cancelButtons[0]).toBeDefined();
+    if (cancelButtons[0]) {
+      fireEvent.click(cancelButtons[0]);
+    }
 
     // Allocation Engine shows visual bay timeline
     fireEvent.click(within(primaryNav).getByRole('button', { name: /Allocation Engine/i }));
@@ -88,5 +91,15 @@ describe('CampusCharge End-to-End Student-to-Admin Workflow', () => {
 
     fireEvent.click(within(primaryNav).getByRole('button', { name: /Admin Dashboard/i }));
     expect(screen.queryByText('Judges Test Scooter #99')).not.toBeInTheDocument();
+  });
+
+  it('recovers cleanly when corrupted localStorage JSON is present before app mount', () => {
+    window.localStorage.setItem('campuscharge_v2_planner', '{invalid-json');
+    window.localStorage.setItem('campuscharge_v2_requests', '[{"id":123,"status":"bad"}]');
+
+    render(<App />);
+    expect(
+      screen.getByRole('heading', { level: 1, name: /Smarter Charging\. Greener Campuses\./i })
+    ).toBeInTheDocument();
   });
 });

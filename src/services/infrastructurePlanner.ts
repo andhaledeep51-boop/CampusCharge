@@ -5,35 +5,54 @@ import type {
   ScenarioProjection,
   YearlyAdoptionPoint,
 } from '../types/campusCharge';
-import { formatInr, roundTo } from './timeUtils';
+import { clampFinite, finiteOr, formatInr, roundTo } from './timeUtils';
 
 const DC_FAST_CAPEX_INR = 450000;
 const DC_FAST_POWER_KW = 22;
+const DC_FAST_CAR_FLEET_THRESHOLD = 15;
+const SCOOTER_PILOT_FLEET_THRESHOLD = 15;
+const PILOT_MIN_SCOOTER_BAYS = 3;
+const SIMULTANEOUS_DIVERSITY_FACTOR = 0.85;
+const BASE_BAY_TARGET_LOAD_RATIO = 0.8;
+const PHASE2_CIVIL_WORK_INR = 25000;
+const PHASE3_CIVIL_WORK_INR = 65000;
 
+/**
+ * Computes demand, AC-first bay sizing, peak draw, and utilization for a campus snapshot.
+ */
 function computeCampusSizing(
   scooterCount: number,
   carCount: number,
   config: PlannerConfig,
   demandMultiplier = 1.0
 ) {
-  const operatingHours = Math.max(1, config.operatingEndHour - config.operatingStartHour);
-  const efficiency = Math.min(1, Math.max(0.5, config.chargingEfficiencyPct / 100));
-  const peakFactor = Math.max(1, config.peakConcurrencyFactor);
+  const safeStartHour = clampFinite(config.operatingStartHour, 0, 23, 8);
+  const safeEndHour = clampFinite(config.operatingEndHour, safeStartHour + 1, 24, 18);
+  const operatingHours = Math.max(1, safeEndHour - safeStartHour);
+  const efficiency = clampFinite(config.chargingEfficiencyPct / 100, 0.5, 1, 0.9);
+  const peakFactor = clampFinite(config.peakConcurrencyFactor, 1, 3, 1.4);
+
+  const safeScooterPct = clampFinite(config.dailyScooterChargingPct, 0, 100, 25);
+  const safeCarInterval = clampFinite(config.carChargingIntervalDays, 1, 60, 12);
+  const safeScooterEnergy = clampFinite(config.avgScooterEnergyKwh, 0.1, 15, 1.5);
+  const safeCarEnergy = clampFinite(config.avgCarEnergyKwh, 0.5, 100, 20);
+  const safeScooterDurationMin = clampFinite(config.avgScooterDurationMin, 15, 480, 75);
+  const safeCarDurationMin = clampFinite(config.avgCarDurationMin, 15, 600, 180);
+  const safeScooterChargerKw = clampFinite(config.scooterChargerPowerKw, 0.5, 22, 3.3);
+  const safeCarChargerKw = clampFinite(config.carChargerPowerKw, 1, 50, 7.4);
 
   const dailyScooterSessions = roundTo(
-    Math.max(0, scooterCount) *
-      (Math.max(0, config.dailyScooterChargingPct) / 100) *
-      demandMultiplier,
+    Math.max(0, scooterCount) * (safeScooterPct / 100) * demandMultiplier,
     2
   );
   const dailyCarSessions = roundTo(
-    (Math.max(0, carCount) / Math.max(1, config.carChargingIntervalDays)) * demandMultiplier,
+    (Math.max(0, carCount) / safeCarInterval) * demandMultiplier,
     2
   );
   const expectedDailySessions = roundTo(dailyScooterSessions + dailyCarSessions, 2);
 
-  const netScooterKwh = dailyScooterSessions * Math.max(0.1, config.avgScooterEnergyKwh);
-  const netCarKwh = dailyCarSessions * Math.max(0.5, config.avgCarEnergyKwh);
+  const netScooterKwh = dailyScooterSessions * safeScooterEnergy;
+  const netCarKwh = dailyCarSessions * safeCarEnergy;
   const dailyNetBatteryEnergyKwh = roundTo(netScooterKwh + netCarKwh, 2);
 
   const dailyScooterGridEnergyKwh = roundTo(netScooterKwh / efficiency, 2);
@@ -42,22 +61,22 @@ function computeCampusSizing(
 
   // Typical scooter AC draw (~1.0 kW portable/onboard limit on 3.3 kW socket) vs configured dwell duration
   const scooterEffectiveChargeMin = Math.max(
-    config.avgScooterDurationMin,
+    safeScooterDurationMin,
     Math.ceil(
-      ((config.avgScooterEnergyKwh / efficiency) / Math.min(1.5, Math.max(0.5, config.scooterChargerPowerKw))) *
-        60
+      ((safeScooterEnergy / efficiency) / Math.min(1.5, Math.max(0.5, safeScooterChargerKw))) * 60
     ) + 10
   );
   const carEffectiveChargeMin = Math.max(
-    config.avgCarDurationMin,
-    Math.ceil(((config.avgCarEnergyKwh / efficiency) / Math.max(1, config.carChargerPowerKw)) * 60) +
-      15
+    safeCarDurationMin,
+    Math.ceil(((safeCarEnergy / efficiency) / Math.max(1, safeCarChargerKw)) * 60) + 15
   );
 
   const avgConcurrentScooters =
     (dailyScooterSessions * (scooterEffectiveChargeMin / 60)) / operatingHours;
   const minScooterPoints =
-    dailyScooterSessions <= 0 ? 0 : Math.max(1, Math.ceil(avgConcurrentScooters / 0.8));
+    dailyScooterSessions <= 0
+      ? 0
+      : Math.max(1, Math.ceil(avgConcurrentScooters / BASE_BAY_TARGET_LOAD_RATIO));
   const peakScooterPoints =
     dailyScooterSessions <= 0
       ? 0
@@ -66,7 +85,10 @@ function computeCampusSizing(
   const pilotScooterPoints =
     dailyScooterSessions <= 0
       ? 0
-      : Math.max(peakScooterPoints, scooterCount >= 15 ? 3 : peakScooterPoints);
+      : Math.max(
+          peakScooterPoints,
+          scooterCount >= SCOOTER_PILOT_FLEET_THRESHOLD ? PILOT_MIN_SCOOTER_BAYS : peakScooterPoints
+        );
 
   const avgConcurrentCars =
     (dailyCarSessions * (carEffectiveChargeMin / 60)) / operatingHours;
@@ -75,13 +97,14 @@ function computeCampusSizing(
       ? 0
       : Math.max(1, Math.ceil(avgConcurrentCars * peakFactor));
 
-  const dcFastPoints = config.includeDcFastCharger && carCount >= 15 ? 1 : 0;
+  const dcFastPoints =
+    config.includeDcFastCharger && carCount >= DC_FAST_CAR_FLEET_THRESHOLD ? 1 : 0;
 
   const rawConnectedKw =
-    pilotScooterPoints * config.scooterChargerPowerKw +
-    recommendedCarPoints * config.carChargerPowerKw +
+    pilotScooterPoints * safeScooterChargerKw +
+    recommendedCarPoints * safeCarChargerKw +
     dcFastPoints * DC_FAST_POWER_KW;
-  const peakLoadKw = roundTo(rawConnectedKw * 0.85, 1);
+  const peakLoadKw = roundTo(rawConnectedKw * SIMULTANEOUS_DIVERSITY_FACTOR, 1);
 
   const totalBayCapacityHours = (pilotScooterPoints + recommendedCarPoints) * operatingHours;
   const totalOccupiedHours =
@@ -111,14 +134,23 @@ function computeCampusSizing(
   };
 }
 
+/**
+ * Generates an AC-first campus EV charging infrastructure sizing plan with strictly separated
+ * capex, optional upgrades, electricity opex, maintenance, safety headroom warnings, and projections.
+ */
 export function calculateInfrastructurePlan(config: PlannerConfig): PlannerResult {
-  const safeScooters = Math.max(0, config.scooterCount);
-  const safeCars = Math.max(0, config.carCount);
-  const safeDaysPerMonth = Math.max(1, config.operatingDaysPerMonth);
-  const safeCapacityKw = Math.max(1, config.availableCapacityKw);
-  const safeHeadroomPct = Math.min(60, Math.max(0, config.safetyHeadroomPct));
-  const safeTariff = Math.max(0, config.electricityTariffInr);
-  const safeGrowth = Math.max(0, config.annualAdoptionGrowthPct) / 100;
+  const safeScooters = Math.max(0, finiteOr(config.scooterCount, 0));
+  const safeCars = Math.max(0, finiteOr(config.carCount, 0));
+  const safeDaysPerMonth = clampFinite(config.operatingDaysPerMonth, 1, 31, 26);
+  const safeCapacityKw = clampFinite(config.availableCapacityKw, 1, 10000, 25);
+  const safeHeadroomPct = clampFinite(config.safetyHeadroomPct, 0, 60, 20);
+  const safeTariff = clampFinite(config.electricityTariffInr, 0, 100, 8.5);
+  const safeGrowth = clampFinite(config.annualAdoptionGrowthPct, 0, 200, 25) / 100;
+  const safeScooterHwInr = Math.max(0, finiteOr(config.scooterChargerHardwareCostInr, 0));
+  const safeCarHwInr = Math.max(0, finiteOr(config.carChargerHardwareCostInr, 0));
+  const safeElectricalBaseInr = Math.max(0, finiteOr(config.electricalWorkBaseCostInr, 0));
+  const safeElectricalPerPointInr = Math.max(0, finiteOr(config.electricalWorkPerPointInr, 0));
+  const safeMaintPerPointInr = Math.max(0, finiteOr(config.annualMaintenancePerPointInr, 0));
 
   const base = computeCampusSizing(safeScooters, safeCars, config, 1.0);
 
@@ -139,10 +171,10 @@ export function calculateInfrastructurePlan(config: PlannerConfig): PlannerResul
   // 3) Electricity Expenditure (daily & monthly opex)
   // 4) Maintenance Costs (annual inspection, cleaning, RCCB test & upkeep)
   const coreInstallationHardwareInr = Math.round(
-    base.pilotScooterPoints * Math.max(0, config.scooterChargerHardwareCostInr)
+    base.pilotScooterPoints * safeScooterHwInr
   );
   const optionalInfrastructureCostInr = Math.round(
-    base.recommendedCarPoints * Math.max(0, config.carChargerHardwareCostInr) +
+    base.recommendedCarPoints * safeCarHwInr +
       base.dcFastPoints * DC_FAST_CAPEX_INR
   );
   const chargerHardwareCostInr = coreInstallationHardwareInr + optionalInfrastructureCostInr;
@@ -151,8 +183,8 @@ export function calculateInfrastructurePlan(config: PlannerConfig): PlannerResul
     totalRecommendedPoints === 0
       ? 0
       : Math.round(
-          Math.max(0, config.electricalWorkBaseCostInr) +
-            totalRecommendedPoints * Math.max(0, config.electricalWorkPerPointInr)
+          safeElectricalBaseInr +
+            totalRecommendedPoints * safeElectricalPerPointInr
         );
 
   const coreInstallationExpenditureInr = coreInstallationHardwareInr + electricalWorkCostInr;
@@ -163,7 +195,7 @@ export function calculateInfrastructurePlan(config: PlannerConfig): PlannerResul
   const estimatedMonthlyOperatingCostInr = roundTo(expectedMonthlyDemandKwh * safeTariff, 0);
 
   const estimatedAnnualMaintenanceCostInr = Math.round(
-    totalRecommendedPoints * Math.max(0, config.annualMaintenancePerPointInr)
+    totalRecommendedPoints * safeMaintPerPointInr
   );
   const estimatedMonthlyMaintenanceCostInr = Math.round(
     estimatedAnnualMaintenanceCostInr / 12
@@ -278,20 +310,20 @@ export function calculateInfrastructurePlan(config: PlannerConfig): PlannerResul
   );
   const phase2Cars = Math.max(1, base.recommendedCarPoints + 1);
   const phase2IncrementalCapex =
-    (phase2Scooters - base.pilotScooterPoints) * config.scooterChargerHardwareCostInr +
-    (phase2Cars - base.recommendedCarPoints) * config.carChargerHardwareCostInr +
+    (phase2Scooters - base.pilotScooterPoints) * safeScooterHwInr +
+    (phase2Cars - base.recommendedCarPoints) * safeCarHwInr +
     (phase2Scooters - base.pilotScooterPoints + (phase2Cars - base.recommendedCarPoints)) *
-      config.electricalWorkPerPointInr +
-    25000;
+      safeElectricalPerPointInr +
+    PHASE2_CIVIL_WORK_INR;
 
   const phase3Scooters = Math.max(phase2Scooters + 4, Math.ceil(phase2Scooters * 1.6));
   const phase3Cars = Math.max(2, phase2Cars + 1);
   const phase3IncrementalCapex =
-    (phase3Scooters - phase2Scooters) * config.scooterChargerHardwareCostInr +
-    (phase3Cars - phase2Cars) * config.carChargerHardwareCostInr +
+    (phase3Scooters - phase2Scooters) * safeScooterHwInr +
+    (phase3Cars - phase2Cars) * safeCarHwInr +
     (phase3Scooters - phase2Scooters + (phase3Cars - phase2Cars)) *
-      config.electricalWorkPerPointInr +
-    65000;
+      safeElectricalPerPointInr +
+    PHASE3_CIVIL_WORK_INR;
 
   const expansionPhases: ExpansionPhase[] = [
     {

@@ -10,7 +10,7 @@ import {
   YAxis,
 } from 'recharts';
 import { StatusBadge, UrgencyBadge, VehicleBadge } from '../components/StatusBadges';
-import { useCountUp } from '../components/Visuals';
+import { RECHARTS_GRID_STROKE, RECHARTS_TOOLTIP_PROPS, useCountUp } from '../components/Visuals';
 import { useCampusCharge } from '../context/CampusChargeContext';
 
 export function AllocationEnginePage() {
@@ -200,22 +200,17 @@ export function AllocationEnginePage() {
           <p className="text-xs text-[var(--text-secondary)]">
             Total concurrent power never exceeds {plannerConfig.availableCapacityKw} kW.
           </p>
-          <div className="mt-4 h-56 w-full">
+          <div
+            role="region"
+            aria-label={`Simultaneous campus grid load chart capped at ${plannerConfig.availableCapacityKw} kW`}
+            className="mt-4 h-56 w-full"
+          >
             <ResponsiveContainer width="100%" height="100%">
               <BarChart data={allocationResult.hourlyLoad}>
-                <CartesianGrid strokeDasharray="3 3" stroke="rgba(16,185,129,0.14)" />
+                <CartesianGrid strokeDasharray="3 3" stroke={RECHARTS_GRID_STROKE} />
                 <XAxis dataKey="hourLabel" tick={{ fill: 'var(--text-secondary)', fontSize: 12 }} />
                 <YAxis tick={{ fill: 'var(--text-secondary)', fontSize: 12 }} unit=" kW" />
-                <Tooltip
-                  contentStyle={{
-                    backgroundColor: 'var(--bg-surface-solid)',
-                    borderColor: 'var(--border-subtle)',
-                    color: 'var(--text-primary)',
-                    borderRadius: '0.75rem',
-                  }}
-                  labelStyle={{ color: 'var(--text-primary)', fontWeight: 600 }}
-                  itemStyle={{ color: 'var(--text-primary)' }}
-                />
+                <Tooltip {...RECHARTS_TOOLTIP_PROPS} />
                 <ReferenceLine
                   y={plannerConfig.availableCapacityKw}
                   stroke="#dc2626"

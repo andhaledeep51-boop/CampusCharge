@@ -20,7 +20,13 @@ import {
   YAxis,
 } from 'recharts';
 import { StatusBadge, UrgencyBadge, VehicleBadge } from '../components/StatusBadges';
-import { AnimatedProgressBar, useCountUp, VehicleSvg } from '../components/Visuals';
+import {
+  AnimatedProgressBar,
+  RECHARTS_GRID_STROKE,
+  RECHARTS_TOOLTIP_PROPS,
+  useCountUp,
+  VehicleSvg,
+} from '../components/Visuals';
 import { useCampusCharge } from '../context/CampusChargeContext';
 import { VEHICLE_SPECS } from '../data/presets';
 import { formatInr, roundTo } from '../services/timeUtils';
@@ -227,24 +233,21 @@ export function AdminDashboard() {
             </span>
           </div>
 
-          <div className="mt-4 h-60 w-full">
+          <div
+            role="region"
+            aria-label={`Hourly scheduled charging load chart peaking at ${peakScheduledKw} kW against ${plannerConfig.availableCapacityKw} kW capacity ceiling`}
+            className="mt-4 h-60 w-full"
+          >
             <ResponsiveContainer width="100%" height="100%">
               <AreaChart
                 data={allocationResult.hourlyLoad}
                 margin={{ top: 10, right: 16, left: 0, bottom: 0 }}
               >
-                <CartesianGrid strokeDasharray="3 3" stroke="rgba(16,185,129,0.14)" />
+                <CartesianGrid strokeDasharray="3 3" stroke={RECHARTS_GRID_STROKE} />
                 <XAxis dataKey="hourLabel" tick={{ fill: 'var(--text-secondary)', fontSize: 12 }} />
                 <YAxis tick={{ fill: 'var(--text-secondary)', fontSize: 12 }} unit=" kW" />
                 <Tooltip
-                  contentStyle={{
-                    backgroundColor: 'var(--bg-surface-solid)',
-                    borderColor: 'var(--border-subtle)',
-                    color: 'var(--text-primary)',
-                    borderRadius: '0.75rem',
-                  }}
-                  labelStyle={{ color: 'var(--text-primary)', fontWeight: 600 }}
-                  itemStyle={{ color: 'var(--text-primary)' }}
+                  {...RECHARTS_TOOLTIP_PROPS}
                   formatter={(value) => [`${value} kW`, 'Scheduled Peak Load']}
                 />
                 <ReferenceLine
@@ -277,24 +280,21 @@ export function AdminDashboard() {
             Simulated demand distribution ({totalDemandKwh} kWh total across {nonCancelledRequests.length} requests)
           </p>
 
-          <div className="mt-4 h-44 w-full">
+          <div
+            role="region"
+            aria-label="Charging demand distribution bar chart across electric scooters, electric bikes, and electric cars"
+            className="mt-4 h-44 w-full"
+          >
             <ResponsiveContainer width="100%" height="100%">
               <BarChart
                 data={vehicleDistribution}
                 margin={{ top: 10, right: 10, left: -16, bottom: 0 }}
               >
-                <CartesianGrid strokeDasharray="3 3" stroke="rgba(16,185,129,0.14)" />
+                <CartesianGrid strokeDasharray="3 3" stroke={RECHARTS_GRID_STROKE} />
                 <XAxis dataKey="name" tick={{ fill: 'var(--text-secondary)', fontSize: 12 }} />
                 <YAxis allowDecimals={false} tick={{ fill: 'var(--text-secondary)', fontSize: 12 }} />
                 <Tooltip
-                  contentStyle={{
-                    backgroundColor: 'var(--bg-surface-solid)',
-                    borderColor: 'var(--border-subtle)',
-                    color: 'var(--text-primary)',
-                    borderRadius: '0.75rem',
-                  }}
-                  labelStyle={{ color: 'var(--text-primary)', fontWeight: 600 }}
-                  itemStyle={{ color: 'var(--text-primary)' }}
+                  {...RECHARTS_TOOLTIP_PROPS}
                   formatter={(val) => [`${val} requests`, 'Requests']}
                 />
                 <Bar dataKey="count" radius={[8, 8, 0, 0]}>

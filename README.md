@@ -62,10 +62,13 @@ CampusCharge separates UI components, state orchestration, pure calculation serv
 
 ```text
 CampusCharge/
-├── index.html                           # FOUC-safe color-scheme bootstrap & metadata
-├── netlify.toml                         # Build command, publish dir (dist), SPA redirect
+├── index.html                           # CSP-safe color-scheme bootstrap & metadata
+├── netlify.toml                         # Build settings, security headers (CSP/HSTS-ready) & SPA rewrite
 ├── package.json                         # Scripts & lightweight dependencies
-├── README.md                            # Complete project & compliance documentation
+├── tsconfig.json                        # Strict TypeScript (noUncheckedIndexedAccess, noImplicitReturns)
+├── public/
+│   └── theme-init.js                    # External synchronous light/dark FOUC prevention script
+├── README.md                            # Complete project, traceability & compliance documentation
 ├── JUDGES_GUIDE.md                      # 5-minute demo script & 32 judge Q&As
 └── src/
     ├── types/
@@ -73,21 +76,22 @@ CampusCharge/
     ├── data/
     │   └── presets.ts                   # Vehicle presets, charger specs, campus presets & demo seeds
     ├── services/
-    │   ├── timeUtils.ts                 # HH:MM parsing/formatting, INR & rounding helpers
+    │   ├── timeUtils.ts                 # Finite/range guards, label sanitization, HH:MM & INR helpers
     │   ├── validation.ts                # Input boundary & compatibility validation
     │   ├── energyCalculator.ts          # Effective power, kWh, duration, INR cost & urgency
     │   ├── infrastructurePlanner.ts     # Bay sizing, separated budgets, headroom & expansion phases
     │   ├── allocationEngine.ts          # Deterministic 5-min slot scheduler & diagnostics
     │   ├── sustainabilityCalculator.ts  # Equivalent-km grid vs. petrol emissions & savings
-    │   └── storageService.ts            # StorageRepository interface + LocalStorageRepository
+    │   └── storageService.ts            # Schema-validated StorageRepository + prototype-pollution guards
     ├── context/
-    │   └── CampusChargeContext.tsx      # Reactive state syncing requests, slots, planner & theme
+    │   └── CampusChargeContext.tsx      # Memoized reactive state syncing requests, slots & theme
     ├── index.css                        # Light/dark glassmorphism tokens, bento gradients & reduced-motion CSS
     ├── components/
+    │   ├── ErrorBoundary.tsx            # Resilient UI recovery boundary
     │   ├── Layout.tsx                   # Glassmorphic sidebar, mobile drawer, theme & reset controls
     │   ├── ConfirmDialog.tsx            # Native <dialog> confirmation modal
     │   ├── StatusBadges.tsx             # Accessible status, urgency, vehicle & charger badges
-    │   └── Visuals.tsx                  # Animated BatteryRing, count-up hooks, wave/bar SVGs & EV icons
+    │   └── Visuals.tsx                  # Animated BatteryRing, count-up hooks, wave/bar SVGs & chart theme
     ├── pages/
     │   ├── LandingPage.tsx              # Bento-grid overview dashboard & 3-step platform walkthrough
     │   ├── StudentDashboard.tsx         # Guided 3-step booking & slot tracking
@@ -100,6 +104,7 @@ CampusCharge/
         ├── calculatorsAndValidation.test.ts
         ├── allocationEngine.test.ts
         ├── sustainabilityCalculator.test.ts
+        ├── storageAndSecurity.test.ts
         └── appWorkflow.test.tsx
 ```
 
@@ -183,16 +188,16 @@ npm run build
 npm run preview
 ```
 
-- **Observed Test Results (`vitest run`):** `4` test files passed, **`18 passed (18)`** covering energy/urgency & vehicle power limits, Small/Medium/Large planner sizing & separated costs, input validation edge cases, allocation compatibility/non-overlap/fairness/capacity ceilings, sustainability calculations, and an end-to-end UI workflow.
-- **Observed Production Build (`tsc --noEmit && vite build`):** Passed cleanly with zero TypeScript errors, outputting optimized assets to `dist/` (gitignored).
-- **Compliance & Footprint Checks:** Single public `main` branch, total repository size `< 1 MB` (well below the 10 MB limit), `.gitignore` excluding `node_modules/`, `dist/`, `.netlify/`, caches, and secrets, plus verified desktop & mobile (`390x844`) layouts in both Light and Dark themes with zero console errors.
+- **Observed Test Results (`vitest run`):** `5` test files passed, **`29 passed (29)`** covering energy/urgency & vehicle power limits, Small/Medium/Large planner sizing & separated costs, boundary/NaN/Infinity input validation, allocation priority/tie-breaking/wait-fairness cap/compatibility/non-overlap/capacity ceilings, sustainability solar & zero-division boundaries, `localStorage` schema hardening & prototype-pollution recovery, and end-to-end UI workflows.
+- **Observed Production Build & Typecheck (`tsc --noEmit && vite build`):** Passed cleanly with strict compiler flags (`strict`, `noUncheckedIndexedAccess`, `noImplicitReturns`, `noImplicitOverride`, `allowUnreachableCode: false`), outputting optimized assets to `dist/` (gitignored).
+- **Security, Accessibility & Compliance Checks:** `npm audit` reported `0` known vulnerabilities across dependencies; strict Netlify security headers configured in [`netlify.toml`](netlify.toml) (`Content-Security-Policy` with `script-src 'self'`, `X-Frame-Options: DENY`, `X-Content-Type-Options: nosniff`, `Referrer-Policy`, `Permissions-Policy`, `Cross-Origin-Opener-Policy`); WCAG AA text contrast tokens, `:focus-visible` rings, single-`<h1>` landmarks, `role="region"` chart descriptions, and [ErrorBoundary.tsx](src/components/ErrorBoundary.tsx) verified across desktop and mobile (`390x844`) Light/Dark themes with zero console errors; single public `main` branch and repository footprint `< 1 MB`.
 
 ---
 
 ## 9. Assumptions and Known Limitations
 
 - **Unverified Fleet Estimates:** Default fleet counts (`25` scooters, `3` cars) are treated as user-provided planning estimates until verified by an institutional campus survey.
-- **Browser-Local Storage (`localStorage`):** All requests, bay states, and planner configurations persist locally in your browser under `campuscharge_v2_*` keys and are not shared across different devices or users.
+- **Browser-Local Storage (`localStorage`):** All requests, bay states, and planner configurations persist locally in your browser under `campuscharge_v2_*` keys and are not shared across different devices or users. Note that `localStorage` provides browser-local convenience rather than server-side authentication or multi-tenant security.
 - **Simulated Charging Infrastructure:** Bay statuses (`Bay S1–S3`, `Bay C1`) and slot assignments are software simulations; no physical EV chargers, OCPP endpoints, or utility smart meters are connected.
 - **Preliminary Cost & Electrical Estimates:** Hardware, electrical work, and maintenance figures are preliminary planning estimates—not vendor quotations—and electrical headroom checks do **not** certify site safety without an on-site inspection by a licensed electrical engineer.
 - **Non-Zero EV Lifecycle Emissions:** EV charging is **not** zero-emission; regional grid electricity generation (`0.71 kg CO₂/kWh` default baseline) and battery manufacturing carry upstream emissions. Operational comparisons evaluate equivalent travel distances excluding battery manufacturing and end-of-life stages.
@@ -218,6 +223,16 @@ npm run preview
   command = "npm run build"
   publish = "dist"
 
+[[headers]]
+  for = "/*"
+  [headers.values]
+    Content-Security-Policy = "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; connect-src 'self'; object-src 'none'; base-uri 'self'; frame-ancestors 'none'; form-action 'self'; upgrade-insecure-requests"
+    X-Frame-Options = "DENY"
+    X-Content-Type-Options = "nosniff"
+    Referrer-Policy = "strict-origin-when-cross-origin"
+    Permissions-Policy = "camera=(), microphone=(), geolocation=(), payment=(), usb=()"
+    Cross-Origin-Opener-Policy = "same-origin"
+
 [[redirects]]
   from = "/*"
   to = "/index.html"
@@ -225,3 +240,17 @@ npm run preview
 ```
 
 - **Build Settings:** Production branch `main`, build command `npm run build`, publish directory `dist`.
+
+---
+
+## 12. Requirement Traceability Matrix
+
+| Requirement | Implementation | Source Location | Verification Evidence |
+| :--- | :--- | :--- | :--- |
+| **Landing & Prototype Overview** | Bento overview showing EV problem, student/admin workflows, live campus metrics, CTAs, and simulation disclosure | [LandingPage.tsx](src/pages/LandingPage.tsx) | Tested in [appWorkflow.test.tsx](src/test/appWorkflow.test.tsx) + browser Light/Dark & mobile QA |
+| **Student EV Demand & Slot Portal** | Guided 3-step flow supporting scooter/bike/car, vehicle onboard caps, energy/duration/cost, urgency explanation, status & cancel | [StudentDashboard.tsx](src/pages/StudentDashboard.tsx), [energyCalculator.ts](src/services/energyCalculator.ts) | Tested in [calculatorsAndValidation.test.ts](src/test/calculatorsAndValidation.test.ts) & [appWorkflow.test.tsx](src/test/appWorkflow.test.tsx) |
+| **Administration Dashboard** | Total demand, vehicle distribution, pending/assigned queue, hourly load vs. ceiling chart, bay online/offline & management | [AdminDashboard.tsx](src/pages/AdminDashboard.tsx) | Verified in [appWorkflow.test.tsx](src/test/appWorkflow.test.tsx) + interactive browser QA |
+| **Smart Infrastructure Planner** | Fleet count, charging %, dwell, hours, tariff (INR), power caps, headroom warnings, separated budgets, scenarios, 5-yr growth | [InfrastructurePlannerPage.tsx](src/pages/InfrastructurePlannerPage.tsx), [infrastructurePlanner.ts](src/services/infrastructurePlanner.ts) | Verified across Small/Medium/Large presets & capacity alerts in [calculatorsAndValidation.test.ts](src/test/calculatorsAndValidation.test.ts) |
+| **Deterministic Allocation Engine** | Priority (`Urgency + Wait + Tight Slack`), deterministic tie-breaks (`wait -> departure -> code`), compatibility, capacity & non-overlap | [allocationEngine.ts](src/services/allocationEngine.ts), [AllocationEnginePage.tsx](src/pages/AllocationEnginePage.tsx) | Verified in [allocationEngine.test.ts](src/test/allocationEngine.test.ts) (`8` tests covering tie-breaks & fairness cap) |
+| **Sustainability & Grid Impact** | Equivalent-km petrol baseline, configurable grid EF & solar offset, fuel savings, and non-zero lifecycle disclosure | [SustainabilityPage.tsx](src/pages/SustainabilityPage.tsx), [sustainabilityCalculator.ts](src/services/sustainabilityCalculator.ts) | Verified in [sustainabilityCalculator.test.ts](src/test/sustainabilityCalculator.test.ts) (`3` boundary tests) |
+| **Input Validation, Persistence & Security** | Boundary/NaN/Infinity guards, schema-validated `localStorage` with prototype-pollution defense, reset modal, CSP & headers | [validation.ts](src/services/validation.ts), [storageService.ts](src/services/storageService.ts), [netlify.toml](netlify.toml) | Verified in [storageAndSecurity.test.ts](src/test/storageAndSecurity.test.ts), `npm audit` (`0` issues) & `tsc --noEmit` |

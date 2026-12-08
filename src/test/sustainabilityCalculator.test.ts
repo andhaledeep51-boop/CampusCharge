@@ -41,4 +41,29 @@ describe('Sustainability Calculator', () => {
     expect(metrics.annualEnergyKwh).toBeGreaterThan(0);
     expect(Number.isFinite(metrics.netReductionPct)).toBe(true);
   });
+
+  it('handles 100% solar offset and guards against zero/NaN mileage without Infinity or NaN', () => {
+    const solar100 = calculateSustainabilityMetrics(
+      DEFAULT_PLANNER_CONFIG,
+      { ...DEFAULT_SUSTAINABILITY_CONFIG, solarOffsetPct: 100 },
+      []
+    );
+    expect(solar100.effectiveGridFactorKgPerKwh).toBe(0);
+    expect(solar100.annualGridEmissionsKg).toBe(0);
+    expect(solar100.netReductionPct).toBe(100);
+
+    const zeroGuard = calculateSustainabilityMetrics(
+      { ...DEFAULT_PLANNER_CONFIG, scooterCount: 0, carCount: 0 },
+      {
+        ...DEFAULT_SUSTAINABILITY_CONFIG,
+        iceCarMileageKmPerL: 0,
+        iceTwoWheelerMileageKmPerL: Number.NaN,
+        gridEmissionFactorKgPerKwh: Number.POSITIVE_INFINITY,
+      },
+      []
+    );
+    expect(zeroGuard.annualEnergyKwh).toBe(0);
+    expect(zeroGuard.annualIceFuelCostInr).toBe(0);
+    expect(Number.isFinite(zeroGuard.annualEstimatedFuelSavingsInr)).toBe(true);
+  });
 });

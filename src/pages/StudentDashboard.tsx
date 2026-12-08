@@ -67,7 +67,7 @@ export function StudentDashboard() {
     if (!preset) return;
     setForm((prev) => ({
       ...prev,
-      vehicleLabel: preset.name.split(' (')[0],
+      vehicleLabel: preset.name.split(' (')[0] ?? prev.vehicleLabel,
       vehicleType: preset.vehicleType,
       batteryCapacityKwh: preset.batteryCapacityKwh,
       maxVehicleChargeKw: preset.maxVehicleChargeKw,
@@ -91,7 +91,7 @@ export function StudentDashboard() {
       ),
       preferredChargerType: spec.supportedChargers.includes(prev.preferredChargerType)
         ? prev.preferredChargerType
-        : spec.supportedChargers[0],
+        : (spec.supportedChargers[0] ?? 'slow_ac'),
     }));
   };
 

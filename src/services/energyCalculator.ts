@@ -4,39 +4,60 @@ import type {
   EnergyCalculationResult,
   UrgencyLevel,
 } from '../types/campusCharge';
-import { parseTimeToMinutes, roundTo } from './timeUtils';
+import { clampFinite, finiteOr, parseTimeToMinutes, roundTo } from './timeUtils';
 
+const DEFAULT_ELECTRICITY_TARIFF_INR = 8.5;
+const MIN_BATTERY_CAPACITY_KWH = 0.5;
+const MAX_CURRENT_BATTERY_PCT = 99;
+const RETURN_RESERVE_MULTIPLIER = 1.2;
+const PREVENTIVE_LOW_SOC_THRESHOLD_PCT = 75;
+const PREVENTIVE_TOPUP_LOW_SOC_RATIO = 0.25;
+const PREVENTIVE_TOPUP_HIGH_SOC_RATIO = 0.15;
+const MIN_CHARGE_DURATION_MIN = 15;
+const DEFAULT_STAY_FALLBACK_MIN = 120;
+const URGENCY_CRITICAL_THRESHOLD = 72;
+const URGENCY_HIGH_THRESHOLD = 50;
+const URGENCY_MODERATE_THRESHOLD = 28;
+
+/**
+ * Computes required grid energy (accounting for conversion efficiency), effective draw
+ * (`min(chargerRatedKw, vehicleLimitKw)`), INR cost, and an explainable 0–100 urgency score.
+ */
 export function calculateEnergyAndUrgency(
   input: ChargingRequestInput,
-  electricityTariffInr = 8.5,
+  electricityTariffInr = DEFAULT_ELECTRICITY_TARIFF_INR,
   chargingEfficiencyOverridePct?: number
 ): EnergyCalculationResult {
-  const vehicleSpec = VEHICLE_SPECS[input.vehicleType];
-  const chargerSpec = CHARGER_SPECS[input.preferredChargerType];
+  const vehicleSpec = VEHICLE_SPECS[input.vehicleType] ?? VEHICLE_SPECS.scooter;
+  const chargerSpec = CHARGER_SPECS[input.preferredChargerType] ?? CHARGER_SPECS.slow_ac;
 
-  const safeBatteryKwh = Math.max(0.5, input.batteryCapacityKwh);
-  const safePct = Math.min(99, Math.max(0, input.currentBatteryPct));
-  const safeRemRange = Math.max(0, input.estimatedRemainingRangeKm);
-  const safeReturnDist = Math.max(1, input.returnJourneyDistanceKm);
-  const safeTariff = Math.max(0, electricityTariffInr);
+  const safeBatteryKwh = clampFinite(
+    input.batteryCapacityKwh,
+    MIN_BATTERY_CAPACITY_KWH,
+    500,
+    vehicleSpec.defaultBatteryKwh
+  );
+  const safePct = clampFinite(input.currentBatteryPct, 0, MAX_CURRENT_BATTERY_PCT, 0);
+  const safeRemRange = clampFinite(input.estimatedRemainingRangeKm, 0, 2000, 0);
+  const safeReturnDist = clampFinite(input.returnJourneyDistanceKm, 1, 2000, 1);
+  const safeTariff = Math.max(0, finiteOr(electricityTariffInr, DEFAULT_ELECTRICITY_TARIFF_INR));
 
   const efficiencyUsed =
     chargingEfficiencyOverridePct !== undefined
-      ? Math.min(1, Math.max(0.5, chargingEfficiencyOverridePct / 100))
+      ? clampFinite(chargingEfficiencyOverridePct / 100, 0.5, 1, chargerSpec.efficiency)
       : chargerSpec.efficiency;
 
   const vehicleLimitKw = roundTo(
-    Math.max(
+    clampFinite(
+      input.maxVehicleChargeKw,
       vehicleSpec.minChargeKw,
-      Math.min(
-        vehicleSpec.maxChargeKwLimit,
-        input.maxVehicleChargeKw ?? vehicleSpec.maxVehicleChargeKw
-      )
+      vehicleSpec.maxChargeKwLimit,
+      vehicleSpec.maxVehicleChargeKw
     ),
     2
   );
 
-  // Derive implied vehicle efficiency from user inputs when battery > 5%, clamped to realistic bounds
+  // Derive implied vehicle efficiency from user inputs when battery >= 5%, clamped to realistic bounds
   const currentStoredKwh = safeBatteryKwh * (safePct / 100);
   let effectiveEfficiencyKmPerKwh = vehicleSpec.defaultEfficiencyKmPerKwh;
   if (safePct >= 5 && safeRemRange > 0 && currentStoredKwh > 0.1) {
@@ -48,15 +69,17 @@ export function calculateEnergyAndUrgency(
   }
 
   // Return trip energy requirement plus a 20% safety reserve
-  const tripPlusReserveKwh = (safeReturnDist / effectiveEfficiencyKmPerKwh) * 1.2;
+  const tripPlusReserveKwh =
+    (safeReturnDist / effectiveEfficiencyKmPerKwh) * RETURN_RESERVE_MULTIPLIER;
   const availableHeadroomKwh = Math.max(0, safeBatteryKwh - currentStoredKwh);
   const tripDeficitKwh = Math.max(0, tripPlusReserveKwh - currentStoredKwh);
 
-  // Baseline preventive top-up of at least 25% pack capacity (capped by headroom) when battery is below 75%
-  const preventiveTopUpKwh =
-    safePct < 75
-      ? Math.min(availableHeadroomKwh, safeBatteryKwh * 0.25)
-      : Math.min(availableHeadroomKwh, safeBatteryKwh * 0.15);
+  // Baseline preventive top-up of at least 25% pack capacity when battery is below 75%
+  const preventiveRatio =
+    safePct < PREVENTIVE_LOW_SOC_THRESHOLD_PCT
+      ? PREVENTIVE_TOPUP_LOW_SOC_RATIO
+      : PREVENTIVE_TOPUP_HIGH_SOC_RATIO;
+  const preventiveTopUpKwh = Math.min(availableHeadroomKwh, safeBatteryKwh * preventiveRatio);
 
   const batteryEnergyNeededKwh = roundTo(
     Math.min(availableHeadroomKwh, Math.max(tripDeficitKwh, preventiveTopUpKwh)),
@@ -75,7 +98,7 @@ export function calculateEnergyAndUrgency(
 
   // Duration = grid energy / effective draw (equivalently batteryEnergy / (effectivePower * efficiency))
   const rawDurationMin = effectivePowerKw > 0 ? (energyRequiredKwh / effectivePowerKw) * 60 : 0;
-  const estimatedDurationMin = Math.max(15, Math.ceil(rawDurationMin));
+  const estimatedDurationMin = Math.max(MIN_CHARGE_DURATION_MIN, Math.ceil(rawDurationMin));
   const estimatedCostInr = roundTo(energyRequiredKwh * safeTariff, 2);
 
   const rangeDeficitKm = roundTo(Math.max(0, safeReturnDist - safeRemRange), 1);
@@ -94,18 +117,21 @@ export function calculateEnergyAndUrgency(
   const stayWindowMin =
     Number.isFinite(arrivalMin) && Number.isFinite(departureMin) && departureMin > arrivalMin
       ? departureMin - arrivalMin
-      : 120;
-  const timePressureRatio = Math.min(1.5, estimatedDurationMin / Math.max(15, stayWindowMin));
+      : DEFAULT_STAY_FALLBACK_MIN;
+  const timePressureRatio = Math.min(
+    1.5,
+    estimatedDurationMin / Math.max(MIN_CHARGE_DURATION_MIN, stayWindowMin)
+  );
   const deadlineScore = Math.min(30, timePressureRatio * 20);
 
   const urgencyScore = Math.round(Math.min(100, rangeScore + socScore + deadlineScore));
 
   let urgencyLevel: UrgencyLevel = 'low';
-  if (urgencyScore >= 72) {
+  if (urgencyScore >= URGENCY_CRITICAL_THRESHOLD) {
     urgencyLevel = 'critical';
-  } else if (urgencyScore >= 50) {
+  } else if (urgencyScore >= URGENCY_HIGH_THRESHOLD) {
     urgencyLevel = 'high';
-  } else if (urgencyScore >= 28) {
+  } else if (urgencyScore >= URGENCY_MODERATE_THRESHOLD) {
     urgencyLevel = 'moderate';
   }
 

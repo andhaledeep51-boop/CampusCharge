@@ -1,9 +1,15 @@
-import React, { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react';
+import React, { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
 import { allocateChargingSlots, applyAllocationToRequests } from '../services/allocationEngine';
 import { calculateEnergyAndUrgency } from '../services/energyCalculator';
 import { calculateInfrastructurePlan } from '../services/infrastructurePlanner';
 import { storageRepository } from '../services/storageService';
 import { calculateSustainabilityMetrics } from '../services/sustainabilityCalculator';
+import { finiteOr, sanitizeLabel } from '../services/timeUtils';
+import {
+  validateChargingRequest,
+  validatePlannerConfig,
+  validateSustainabilityConfig,
+} from '../services/validation';
 import type {
   AllocationResult,
   AppPage,
@@ -170,20 +176,33 @@ export function CampusChargeProvider({ children }: { children: React.ReactNode }
     [plannerConfig, sustainabilityConfig, requests]
   );
 
-  // Persist requests whenever rawRequests changes
+  // Skip redundant initial write if storage already holds valid baseline state
+  const isFirstRequestsRender = useRef(true);
   useEffect(() => {
+    if (isFirstRequestsRender.current) {
+      isFirstRequestsRender.current = false;
+      return;
+    }
     storageRepository.saveRequests(requests);
   }, [requests]);
 
   const submitChargingRequest = useCallback(
     (input: ChargingRequestInput): ChargingRequest => {
+      const sanitizedInput: ChargingRequestInput = {
+        ...input,
+        vehicleLabel: sanitizeLabel(input.vehicleLabel, 40) || 'Campus EV',
+      };
+      const validation = validateChargingRequest(sanitizedInput);
+      if (!validation.isValid) {
+        throw new Error(validation.summary[0] ?? 'Invalid charging request input.');
+      }
+
       const id =
         typeof crypto !== 'undefined' && 'randomUUID' in crypto
           ? crypto.randomUUID()
           : `req-${Date.now()}`;
       const newReq: ChargingRequest = {
-        ...input,
-        vehicleLabel: input.vehicleLabel.trim(),
+        ...sanitizedInput,
         id,
         requestCode: generateRequestCode(rawRequests),
         createdAt: new Date().toISOString(),
@@ -191,7 +210,7 @@ export function CampusChargeProvider({ children }: { children: React.ReactNode }
         waitingMinutes: 0,
         isSample: false,
         calculated: calculateEnergyAndUrgency(
-          input,
+          sanitizedInput,
           plannerConfig.electricityTariffInr,
           plannerConfig.chargingEfficiencyPct
         ),
@@ -235,10 +254,12 @@ export function CampusChargeProvider({ children }: { children: React.ReactNode }
   }, []);
 
   const simulateQueueWait = useCallback((addedMinutes: number) => {
+    const safeAddedMin = Math.max(0, Math.round(finiteOr(addedMinutes, 0)));
+    if (safeAddedMin === 0) return;
     setRawRequests((prev) =>
       prev.map((req) =>
         req.status !== 'completed' && req.status !== 'cancelled'
-          ? { ...req, waitingMinutes: Math.max(0, req.waitingMinutes + addedMinutes) }
+          ? { ...req, waitingMinutes: Math.max(0, req.waitingMinutes + safeAddedMin) }
           : req
       )
     );
@@ -255,6 +276,7 @@ export function CampusChargeProvider({ children }: { children: React.ReactNode }
   }, []);
 
   const updatePlannerConfig = useCallback((next: PlannerConfig) => {
+    if (!validatePlannerConfig(next).isValid) return;
     setPlannerConfig(next);
     storageRepository.savePlannerConfig(next);
     setSustainabilityConfig((prev) => {
@@ -266,6 +288,7 @@ export function CampusChargeProvider({ children }: { children: React.ReactNode }
   }, []);
 
   const updateSustainabilityConfig = useCallback((next: SustainabilityConfig) => {
+    if (!validateSustainabilityConfig(next).isValid) return;
     setSustainabilityConfig(next);
     storageRepository.saveSustainabilityConfig(next);
   }, []);
@@ -278,28 +301,51 @@ export function CampusChargeProvider({ children }: { children: React.ReactNode }
     setSustainabilityConfig(fresh.sustainabilityConfig);
   }, []);
 
-  const value: CampusChargeContextValue = {
-    currentPage,
-    setCurrentPage,
-    requests,
-    chargers,
-    plannerConfig,
-    sustainabilityConfig,
-    plannerResult,
-    allocationResult,
-    sustainabilityMetrics,
-    colorScheme,
-    resolvedTheme,
-    setColorScheme,
-    submitChargingRequest,
-    cancelRequest,
-    markRequestCompleted,
-    simulateQueueWait,
-    toggleChargerActive,
-    updatePlannerConfig,
-    updateSustainabilityConfig,
-    resetDemoData,
-  };
+  const value = useMemo<CampusChargeContextValue>(
+    () => ({
+      currentPage,
+      setCurrentPage,
+      requests,
+      chargers,
+      plannerConfig,
+      sustainabilityConfig,
+      plannerResult,
+      allocationResult,
+      sustainabilityMetrics,
+      colorScheme,
+      resolvedTheme,
+      setColorScheme,
+      submitChargingRequest,
+      cancelRequest,
+      markRequestCompleted,
+      simulateQueueWait,
+      toggleChargerActive,
+      updatePlannerConfig,
+      updateSustainabilityConfig,
+      resetDemoData,
+    }),
+    [
+      currentPage,
+      requests,
+      chargers,
+      plannerConfig,
+      sustainabilityConfig,
+      plannerResult,
+      allocationResult,
+      sustainabilityMetrics,
+      colorScheme,
+      resolvedTheme,
+      setColorScheme,
+      submitChargingRequest,
+      cancelRequest,
+      markRequestCompleted,
+      simulateQueueWait,
+      toggleChargerActive,
+      updatePlannerConfig,
+      updateSustainabilityConfig,
+      resetDemoData,
+    ]
+  );
 
   return (
     <CampusChargeContext.Provider value={value}>

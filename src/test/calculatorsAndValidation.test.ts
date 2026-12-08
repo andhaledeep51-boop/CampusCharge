@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { CAMPUS_PRESETS, DEFAULT_PLANNER_CONFIG } from '../data/presets';
 import { calculateEnergyAndUrgency } from '../services/energyCalculator';
 import { calculateInfrastructurePlan } from '../services/infrastructurePlanner';
-import { validateChargingRequest, validatePlannerConfig } from '../services/validation';
+import { validateChargingRequest, validatePlannerConfig, validateSustainabilityConfig } from '../services/validation';
 
 describe('Energy, Cost, Vehicle Limit, and Urgency Calculations', () => {
   it('computes higher energy and critical urgency when return trip exceeds remaining range', () => {
@@ -134,7 +134,7 @@ describe('Small Indian College Campus Infrastructure Planner', () => {
     expect(plan.pilotRecommendedScooterPoints).toBe(3);
     expect(plan.pilotRecommendedCarPoints).toBe(1);
     expect(plan.totalRecommendedPoints).toBe(4);
-    expect(plan.expansionPhases[0].dcFastPointsTotal).toBe(0);
+    expect(plan.expansionPhases[0]?.dcFastPointsTotal).toBe(0);
 
     // Core install = 3*18000 (54k) + electrical 35000 + 4*6500 (61k) = 115,000
     // Optional infra = 1*55000 = 55,000 -> Total 170,000
@@ -259,5 +259,102 @@ describe('Input Validation Rules', () => {
     expect(invalidPlanner.errors.operatingEndHour).toBeDefined();
     expect(invalidPlanner.errors.availableCapacityKw).toBeDefined();
     expect(invalidPlanner.errors.scooterChargerHardwareCostInr).toBeDefined();
+  });
+
+  it('rejects NaN, Infinity, boundary battery percentages (100% / -1%), short stays (<15 min), and extreme inputs', () => {
+    const nanBattery = validateChargingRequest({
+      vehicleLabel: 'Edge EV',
+      vehicleType: 'scooter',
+      batteryCapacityKwh: Number.NaN,
+      maxVehicleChargeKw: Number.POSITIVE_INFINITY,
+      currentBatteryPct: 100,
+      estimatedRemainingRangeKm: 701,
+      returnJourneyDistanceKm: 501,
+      arrivalTime: '25:00',
+      departureTime: '09:10',
+      preferredChargerType: 'slow_ac',
+    });
+
+    expect(nanBattery.isValid).toBe(false);
+    expect(nanBattery.errors.batteryCapacityKwh).toBeDefined();
+    expect(nanBattery.errors.maxVehicleChargeKw).toBeDefined();
+    expect(nanBattery.errors.currentBatteryPct).toBeDefined();
+    expect(nanBattery.errors.estimatedRemainingRangeKm).toBeDefined();
+    expect(nanBattery.errors.returnJourneyDistanceKm).toBeDefined();
+    expect(nanBattery.errors.arrivalTime).toBeDefined();
+
+    const shortStay = validateChargingRequest({
+      vehicleLabel: 'Short Stay EV',
+      vehicleType: 'scooter',
+      batteryCapacityKwh: 3.4,
+      maxVehicleChargeKw: 1.5,
+      currentBatteryPct: 0,
+      estimatedRemainingRangeKm: 0,
+      returnJourneyDistanceKm: 10,
+      arrivalTime: '10:00',
+      departureTime: '10:14',
+      preferredChargerType: 'slow_ac',
+    });
+    expect(shortStay.isValid).toBe(false);
+    expect(shortStay.errors.departureTime).toContain('15 minutes');
+
+    const extremePlanner = validatePlannerConfig({
+      ...DEFAULT_PLANNER_CONFIG,
+      scooterCount: 25000,
+      electricityTariffInr: Number.POSITIVE_INFINITY,
+      safetyHeadroomPct: Number.NaN,
+    });
+    expect(extremePlanner.isValid).toBe(false);
+    expect(extremePlanner.errors.scooterCount).toBeDefined();
+    expect(extremePlanner.errors.electricityTariffInr).toBeDefined();
+    expect(extremePlanner.errors.safetyHeadroomPct).toBeDefined();
+
+    const invalidSustainability = validateSustainabilityConfig({
+      gridEmissionFactorKgPerKwh: -0.5,
+      solarOffsetPct: 105,
+      iceCarEmissionKgPerKm: Number.NaN,
+      iceTwoWheelerEmissionKgPerKm: 5,
+      petrolPricePerLitreInr: -10,
+      iceCarMileageKmPerL: 0,
+      iceTwoWheelerMileageKmPerL: 0,
+      electricityTariffInr: 200,
+    });
+    expect(invalidSustainability.isValid).toBe(false);
+    expect(invalidSustainability.summary.length).toBe(8);
+  });
+
+  it('guards energyCalculator and infrastructurePlanner against NaN/Infinity inputs without producing NaN outputs', () => {
+    const energy = calculateEnergyAndUrgency(
+      {
+        vehicleLabel: 'NaN Defense',
+        vehicleType: 'scooter',
+        batteryCapacityKwh: Number.NaN,
+        maxVehicleChargeKw: Number.NEGATIVE_INFINITY,
+        currentBatteryPct: Number.NaN,
+        estimatedRemainingRangeKm: Number.NaN,
+        returnJourneyDistanceKm: Number.NaN,
+        arrivalTime: '09:00',
+        departureTime: '12:00',
+        preferredChargerType: 'slow_ac',
+      },
+      Number.NaN
+    );
+
+    expect(Number.isFinite(energy.energyRequiredKwh)).toBe(true);
+    expect(Number.isFinite(energy.estimatedDurationMin)).toBe(true);
+    expect(Number.isFinite(energy.estimatedCostInr)).toBe(true);
+    expect(Number.isFinite(energy.urgencyScore)).toBe(true);
+
+    const plan = calculateInfrastructurePlan({
+      ...DEFAULT_PLANNER_CONFIG,
+      scooterCount: Number.NaN,
+      carCount: Number.POSITIVE_INFINITY,
+      operatingDaysPerMonth: 0,
+      availableCapacityKw: Number.NaN,
+    });
+
+    expect(Number.isFinite(plan.expectedDailyDemandKwh)).toBe(true);
+    expect(Number.isFinite(plan.estimatedInstallationBudgetInr)).toBe(true);
+    expect(Number.isFinite(plan.estimatedMonthlyOperatingCostInr)).toBe(true);
   });
 });

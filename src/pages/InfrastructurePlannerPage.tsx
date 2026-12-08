@@ -17,7 +17,12 @@ import {
   XAxis,
   YAxis,
 } from 'recharts';
-import { AnimatedProgressBar, useCountUp } from '../components/Visuals';
+import {
+  AnimatedProgressBar,
+  RECHARTS_GRID_STROKE,
+  RECHARTS_TOOLTIP_PROPS,
+  useCountUp,
+} from '../components/Visuals';
 import { useCampusCharge } from '../context/CampusChargeContext';
 import { CAMPUS_PRESETS, DEFAULT_PLANNER_CONFIG } from '../data/presets';
 import { calculateInfrastructurePlan } from '../services/infrastructurePlanner';
@@ -730,23 +735,18 @@ export function InfrastructurePlannerPage() {
             <p className="text-xs text-[var(--text-secondary)]">
               Daily electricity demand (kWh) and scooter AC bays over a 5-year horizon.
             </p>
-            <div className="mt-4 h-56 w-full">
+            <div
+              role="region"
+              aria-label={`Five-year daily grid energy and scooter bay expansion chart at ${draft.annualAdoptionGrowthPct}% annual growth`}
+              className="mt-4 h-56 w-full"
+            >
               <ResponsiveContainer width="100%" height="100%">
                 <ComposedChart data={livePlan.yearlyProjections}>
-                  <CartesianGrid strokeDasharray="3 3" stroke="rgba(16,185,129,0.14)" />
+                  <CartesianGrid strokeDasharray="3 3" stroke={RECHARTS_GRID_STROKE} />
                   <XAxis dataKey="year" tick={{ fill: 'var(--text-secondary)', fontSize: 12 }} />
                   <YAxis yAxisId="left" tick={{ fill: 'var(--text-secondary)', fontSize: 12 }} />
                   <YAxis yAxisId="right" orientation="right" tick={{ fill: 'var(--text-secondary)', fontSize: 12 }} />
-                  <Tooltip
-                    contentStyle={{
-                      backgroundColor: 'var(--bg-surface-solid)',
-                      borderColor: 'var(--border-subtle)',
-                      color: 'var(--text-primary)',
-                      borderRadius: '0.75rem',
-                    }}
-                    labelStyle={{ color: 'var(--text-primary)', fontWeight: 600 }}
-                    itemStyle={{ color: 'var(--text-primary)' }}
-                  />
+                  <Tooltip {...RECHARTS_TOOLTIP_PROPS} />
                   <Legend
                     wrapperStyle={{ fontSize: 12 }}
                     formatter={(value) => (
@@ -843,23 +843,23 @@ export function InfrastructurePlannerPage() {
 
         {showScenarios && (
           <div id={scenariosPanelId} className="mt-4 grid gap-6 lg:grid-cols-12">
-            <div className="lg:col-span-5 h-52">
+            <div
+              role="region"
+              aria-label="Low, medium, and high demand sensitivity comparison chart"
+              className="lg:col-span-5 h-52"
+            >
               <ResponsiveContainer width="100%" height="100%">
                 <BarChart data={livePlan.scenarios}>
-                  <CartesianGrid strokeDasharray="3 3" stroke="rgba(16,185,129,0.14)" />
+                  <CartesianGrid strokeDasharray="3 3" stroke={RECHARTS_GRID_STROKE} />
                   <XAxis dataKey="label" interval={0} tick={{ fill: 'var(--text-secondary)', fontSize: 11 }} />
                   <YAxis tick={{ fill: 'var(--text-secondary)', fontSize: 12 }} />
-                  <Tooltip
-                    contentStyle={{
-                      backgroundColor: 'var(--bg-surface-solid)',
-                      borderColor: 'var(--border-subtle)',
-                      color: 'var(--text-primary)',
-                      borderRadius: '0.75rem',
-                    }}
-                    labelStyle={{ color: 'var(--text-primary)', fontWeight: 600 }}
-                    itemStyle={{ color: 'var(--text-primary)' }}
+                  <Tooltip {...RECHARTS_TOOLTIP_PROPS} />
+                  <Legend
+                    wrapperStyle={{ fontSize: 12 }}
+                    formatter={(value) => (
+                      <span style={{ color: 'var(--text-secondary)' }}>{value}</span>
+                    )}
                   />
-                  <Legend wrapperStyle={{ fontSize: 12 }} />
                   <Bar
                     dataKey="dailyGridEnergyKwh"
                     name="Daily Grid kWh"
@@ -869,7 +869,7 @@ export function InfrastructurePlannerPage() {
                   <Bar
                     dataKey="peakLoadKw"
                     name="Peak Load (kW)"
-                    fill="#065f46"
+                    fill="#059669"
                     radius={[6, 6, 0, 0]}
                   />
                 </BarChart>

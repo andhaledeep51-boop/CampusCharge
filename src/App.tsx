@@ -1,3 +1,4 @@
+import { ErrorBoundary } from './components/ErrorBoundary';
 import { Layout } from './components/Layout';
 import { CampusChargeProvider, useCampusCharge } from './context/CampusChargeContext';
 import { AdminDashboard } from './pages/AdminDashboard';
@@ -30,11 +31,13 @@ function PageRouter() {
 
 export function App() {
   return (
-    <CampusChargeProvider>
-      <Layout>
-        <PageRouter />
-      </Layout>
-    </CampusChargeProvider>
+    <ErrorBoundary>
+      <CampusChargeProvider>
+        <Layout>
+          <PageRouter />
+        </Layout>
+      </CampusChargeProvider>
+    </ErrorBoundary>
   );
 }
 

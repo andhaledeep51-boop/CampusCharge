@@ -14,6 +14,7 @@ export default defineConfig({
           if (id.includes('node_modules/react')) {
             return 'react-vendor';
           }
+          return undefined;
         },
       },
     },
